@@ -47,6 +47,18 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_api_key_1: str = ""  # Backup API key
 
+    # --- Alerts (Email / WhatsApp) ---
+    alert_email: str = ""
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_pass: str = ""
+    alert_phone: str = ""
+    callmebot_apikey: str = ""
+
+    # --- CoRE Stack Watershed API (optional) ---
+    corestack_api_key: str = ""
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _split_csv(cls, v):

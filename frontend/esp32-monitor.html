@@ -529,12 +529,37 @@ function onSourceChange() {
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// API polling mode
+// API polling + WebSocket live mode
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+let liveWs = null;
+
 function startApiPolling() {
   setConnStatus('connecting', 'Connecting to API...');
   fetchApiData();
-  apiPollTimer = setInterval(fetchApiData, 5000);
+  connectLiveWs();
+  apiPollTimer = setInterval(fetchApiData, 10000);
+}
+
+function connectLiveWs() {
+  const token = getToken();
+  const fieldId = document.getElementById('fieldIdInput').value || currentFieldId();
+  if (!token) return;
+  try {
+    if (liveWs) liveWs.close();
+    const wsBase = API_BASE.replace(/^http/, 'ws');
+    liveWs = new WebSocket(`${wsBase}/api/ws/fields/${fieldId}/live?token=${encodeURIComponent(token)}`);
+    liveWs.onopen = () => setConnStatus('connected', `WS Live · field ${fieldId}`);
+    liveWs.onmessage = (evt) => {
+      try {
+        const msg = JSON.parse(evt.data);
+        if (msg.type === 'telemetry') {
+          updateCards(msg);
+          if (msg.action_name) recordEvent({ ...msg, pump_active: msg.pump });
+        }
+      } catch (e) {}
+    };
+    liveWs.onclose = () => { liveWs = null; };
+  } catch (e) {}
 }
 
 function fetchApiData() {

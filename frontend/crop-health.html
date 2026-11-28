@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#2E7D32" />
+    <link rel="manifest" href="manifest.json" />
     <title>Crop Health Monitoring - Krishi</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
@@ -10,17 +12,44 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
     <script src="js/config.js"></script>
+    <script src="js/mobile-nav.js"></script>
     <style>
+        /* ===== DARK MODE SUPPORT ===== */
+        :root {
+            --bg-primary: #f0f4f8;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #f8fafc;
+            --text-primary: #1a1a2e;
+            --text-secondary: #555555;
+            --text-muted: #888888;
+            --border-color: #e8ecf0;
+            --shadow-color: rgba(0,0,0,0.06);
+            --card-bg: #ffffff;
+        }
+        
+        [data-theme="dark"] {
+            --bg-primary: #0a0a12;
+            --bg-secondary: #12121c;
+            --bg-tertiary: #1a1a28;
+            --text-primary: #e8e8f0;
+            --text-secondary: #a0a0b0;
+            --text-muted: #606070;
+            --border-color: #2a2a3a;
+            --shadow-color: rgba(0,0,0,0.3);
+            --card-bg: #16162a;
+        }
+        
         /* ===== ALL EXISTING STYLES REMAIN SAME ===== */
         * { margin: 0; padding: 0; box-sizing: border-box; }
         html { scroll-behavior: smooth; }
         body {
             font-family: 'Inter', sans-serif;
-            color: #1a1a2e;
-            background: #f0f4f8;
+            color: var(--text-primary);
+            background: var(--bg-primary);
             line-height: 1.6;
+            transition: background 0.3s ease, color 0.3s ease;
         }
         a { text-decoration: none; color: inherit; }
         ul { list-style: none; }
@@ -75,6 +104,81 @@
             font-weight: 600;
         }
         .btn-nav:hover { background: #0D47A1; transform: translateY(-2px); }
+        
+        /* Dark Mode Toggle */
+        .theme-toggle {
+            background: none;
+            border: 2px solid var(--border-color);
+            border-radius: 50px;
+            padding: 8px 12px;
+            cursor: pointer;
+            font-size: 16px;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .theme-toggle:hover {
+            background: var(--bg-tertiary);
+            transform: scale(1.05);
+        }
+        .theme-toggle .icon-sun { display: none; }
+        .theme-toggle .icon-moon { display: block; }
+        [data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+        [data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+        [data-theme="dark"] .header { background: rgba(18, 18, 28, 0.96); box-shadow: 0 2px 30px rgba(0,0,0,0.4); }
+        [data-theme="dark"] .nav-links a { color: var(--text-primary); }
+        [data-theme="dark"] .mobile-menu-btn { color: var(--text-primary); }
+        [data-theme="dark"] .section-white { background: var(--bg-secondary); }
+        [data-theme="dark"] .section-gray { background: var(--bg-primary); }
+        [data-theme="dark"] .section-title { color: var(--text-primary); }
+        [data-theme="dark"] .section-subtitle { color: var(--text-secondary); }
+        [data-theme="dark"] .maps-info-card,
+        [data-theme="dark"] .map-container,
+        [data-theme="dark"] .analysis-card,
+        [data-theme="dark"] .prediction-card,
+        [data-theme="dark"] .faq-item,
+        [data-theme="dark"] .interpretation-box,
+        [data-theme="dark"] .card-surface {
+            background: var(--card-bg) !important;
+            border-color: var(--border-color) !important;
+            color: var(--text-primary);
+        }
+        [data-theme="dark"] .maps-info-card p,
+        [data-theme="dark"] .map-legend .legend-item,
+        [data-theme="dark"] .map-stat .label,
+        [data-theme="dark"] .interpretation-box .interpret-item .desc,
+        [data-theme="dark"] .prediction-card .label,
+        [data-theme="dark"] .faq-item .faq-answer,
+        [data-theme="dark"] .status-box .desc { color: var(--text-secondary); }
+        [data-theme="dark"] .maps-info-card .detail-list .item,
+        [data-theme="dark"] .map-stat,
+        [data-theme="dark"] .interpretation-box .interpret-item,
+        [data-theme="dark"] .metric-subbox {
+            background: var(--bg-tertiary) !important;
+            border-color: var(--border-color) !important;
+            color: var(--text-primary);
+        }
+        [data-theme="dark"] .map-stat .number,
+        [data-theme="dark"] .faq-item .faq-question,
+        [data-theme="dark"] .card-heading { color: var(--text-primary) !important; }
+        [data-theme="dark"] #fieldSelector,
+        [data-theme="dark"] #geoJsonInput {
+            background: var(--bg-tertiary) !important;
+            color: var(--text-primary) !important;
+            border-color: var(--border-color) !important;
+        }
+        [data-theme="dark"] .status-box.good { background: rgba(46, 125, 50, 0.18); }
+        [data-theme="dark"] .status-box.warning { background: rgba(245, 124, 0, 0.18); }
+        [data-theme="dark"] .status-box.danger { background: rgba(229, 57, 53, 0.18); }
+        [data-theme="dark"] #aiInsight,
+        [data-theme="dark"] #solutionText { color: var(--text-primary) !important; }
+        [data-theme="dark"] .info-banner-blue { background: rgba(21, 101, 192, 0.18) !important; color: var(--text-primary); }
+        [data-theme="dark"] .info-banner-green { background: rgba(46, 125, 50, 0.18) !important; color: var(--text-primary); }
+        .combined-interpret-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; font-size: 13px; color: #444; }
+        [data-theme="dark"] .combined-interpret-grid > div { color: #1a1a2e; }
+        
         .mobile-menu-btn {
             display: none; background: none; border: none;
             font-size: 24px; cursor: pointer; color: #1a1a2e;
@@ -532,9 +636,10 @@
             .nav-links {
                 display: none; flex-direction: column;
                 position: absolute; top: 100%; left: 0; right: 0;
-                background: white; padding: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+                background: var(--card-bg); padding: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.1);
                 gap: 12px;
             }
+            .combined-interpret-grid { grid-template-columns: 1fr; }
             .nav-links.active { display: flex; }
             .mobile-menu-btn { display: block; }
             .hero-content h1 { font-size: 28px; }
@@ -580,6 +685,12 @@
                 <li><a href="#analysis">Analysis</a></li>
                 <li><a href="#predictions">Predictions</a></li>
                 <li><a href="dashboard.html" class="btn-nav">Dashboard</a></li>
+                <li>
+                    <button class="theme-toggle" onclick="toggleDarkMode()" title="Toggle dark mode">
+                        <span class="icon-moon">🌙</span>
+                        <span class="icon-sun">☀️</span>
+                    </button>
+                </li>
             </ul>
             <button class="mobile-menu-btn" id="mobileMenuBtn">
                 <i class="fas fa-bars"></i>
@@ -660,35 +771,35 @@
             </div>
 
             <!-- ===== COMBINED ANALYSIS ===== -->
-            <div style="background:white;border-radius:12px;padding:16px 20px;border:1px solid #e8ecf0;margin-bottom:24px;">
+            <div class="card-surface" style="background:white;border-radius:12px;padding:16px 20px;border:1px solid #e8ecf0;margin-bottom:24px;">
                 <h4 style="font-size:15px;font-weight:700;margin-bottom:6px;"><i class="fas fa-link" style="color:#1565C0;"></i> Combined Interpretation</h4>
-                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;font-size:13px;color:#444;">
+                <div class="combined-interpret-grid">
                     <div style="background:#E8F5E9;padding:10px;border-radius:8px;border-left:3px solid #2E7D32;">
                         <strong>🟢 Healthy</strong><br>
                         High NDVI + High NDWI<br>
-                        <span style="font-size:12px;color:#888;">✅ No action needed</span>
+                        <span style="font-size:12px;color:#555;">✅ No action needed</span>
                     </div>
                     <div style="background:#FFF3E0;padding:10px;border-radius:8px;border-left:3px solid #F57C00;">
                         <strong>🟡 Water Stress</strong><br>
                         High NDVI + Low NDWI<br>
-                        <span style="font-size:12px;color:#888;">💧 Irrigate</span>
+                        <span style="font-size:12px;color:#555;">💧 Irrigate</span>
                     </div>
                     <div style="background:#FFEBEE;padding:10px;border-radius:8px;border-left:3px solid #E53935;">
                         <strong>🔴 Critical</strong><br>
                         Low NDVI + Low NDWI<br>
-                        <span style="font-size:12px;color:#888;">🚨 Emergency</span>
+                        <span style="font-size:12px;color:#555;">🚨 Emergency</span>
                     </div>
                 </div>
             </div>
 
             <!-- ===== FIELD SELECTION & GEOJSON POLYGON MANAGER ===== -->
-            <div style="background:white;border-radius:16px;padding:24px;border:1px solid #e8ecf0;margin-bottom:24px;box-shadow:0 4px 20px rgba(0,0,0,0.03);">
+            <div class="card-surface" style="background:white;border-radius:16px;padding:24px;border:1px solid #e8ecf0;margin-bottom:24px;box-shadow:0 4px 20px rgba(0,0,0,0.03);">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;margin-bottom:16px;">
                     <div>
-                        <h3 style="font-size:18px;font-weight:800;color:#1a1a2e;display:flex;align-items:center;gap:8px;">
+                        <h3 class="card-heading" style="font-size:18px;font-weight:800;color:#1a1a2e;display:flex;align-items:center;gap:8px;">
                             <i class="fas fa-draw-polygon" style="color:#1565C0;"></i> Field Boundary & Satellite AOI
                         </h3>
-                        <p style="font-size:13px;color:#666;margin-top:2px;">Select an active field, draw your field boundary on satellite view, or paste a GeoJSON Polygon.</p>
+                        <p style="font-size:13px;color:var(--text-secondary);margin-top:2px;">Select an active field, draw your field boundary on satellite view, or paste a GeoJSON Polygon.</p>
                     </div>
                     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
                         <select id="fieldSelector" style="padding:10px 16px;border-radius:8px;border:1px solid #cbd5e1;font-size:14px;font-weight:600;color:#1e293b;background:#f8fafc;outline:none;" onchange="onFieldChange(this.value)">
@@ -707,23 +818,24 @@
                 </div>
 
                 <!-- Live Polygon Coordinates Preview -->
-                <div style="background:#f1f5f9;border-radius:8px;padding:10px 14px;font-size:12px;color:#475569;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div class="metric-subbox" style="background:#f1f5f9;border-radius:8px;padding:10px 14px;font-size:12px;color:#475569;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
                     <div id="polygonStatusText">
                         <strong>📍 Current Boundary:</strong> <span id="polygonPointsCount">No polygon defined</span>
                     </div>
-                    <div style="display:flex;gap:12px;">
+                    <div style="display:flex;gap:12px;flex-wrap:wrap;">
                         <span><strong>Lat:</strong> <span id="currentFieldLat">--</span></span>
                         <span><strong>Lon:</strong> <span id="currentFieldLon">--</span></span>
                         <span><strong>Crop:</strong> <span id="currentFieldCrop">--</span></span>
+                        <span><strong>Last Scene:</strong> <span id="currentFieldObservedAt">--</span></span>
                     </div>
                 </div>
             </div>
 
             <!-- ===== GEOJSON MODAL ===== -->
             <div id="geoJsonModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);z-index:2000;align-items:center;justify-content:center;padding:20px;">
-                <div style="background:white;border-radius:16px;max-width:640px;width:100%;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.3);position:relative;">
+                <div class="card-surface" style="background:white;border-radius:16px;max-width:640px;width:100%;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.3);position:relative;">
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-                        <h4 style="font-size:18px;font-weight:800;color:#1a1a2e;"><i class="fas fa-code" style="color:#1565C0;"></i> Paste Field GeoJSON Polygon</h4>
+                        <h4 class="card-heading" style="font-size:18px;font-weight:800;color:#1a1a2e;"><i class="fas fa-code" style="color:#1565C0;"></i> Paste Field GeoJSON Polygon</h4>
                         <span onclick="togglePolygonModal()" style="cursor:pointer;font-size:20px;color:#94a3b8;"><i class="fas fa-times"></i></span>
                     </div>
                     <p style="font-size:13px;color:#64748b;margin-bottom:12px;">
@@ -937,6 +1049,49 @@
                 <strong>🧠 AI Insight:</strong>
                 <span id="aiInsight" style="color:#444;font-size:14px;">Analyzing crop health data...</span>
             </div>
+
+            <!-- Data Export Section -->
+            <div style="margin-top:30px;padding-top:20px;border-top:1px solid var(--border-color);">
+                <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+                    <button class="btn btn-outline" onclick="exportData('csv')" style="font-size:13px;">
+                        <i class="fas fa-file-csv"></i> Export CSV
+                    </button>
+                    <button class="btn btn-outline" onclick="exportData('json')" style="font-size:13px;">
+                        <i class="fas fa-file-code"></i> Export JSON
+                    </button>
+                    <button class="btn btn-outline" onclick="exportSatelliteImage('ndvi')" style="font-size:13px;">
+                        <i class="fas fa-image"></i> Download NDVI Map
+                    </button>
+                    <button class="btn btn-outline" onclick="exportSatelliteImage('ndwi')" style="font-size:13px;">
+                        <i class="fas fa-image"></i> Download NDWI Map
+                    </button>
+                    <button class="btn btn-outline" onclick="sendTestAlert()" style="font-size:13px;">
+                        <i class="fas fa-bell"></i> Send Test Alert
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== APEXCHARTS NDVI/NDWI TREND & AI DISEASE DETECTION ===== -->
+    <section class="section" style="padding: 40px 0;">
+        <div class="container">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px;">
+                <div style="background:var(--card-bg,#fff);border:1px solid var(--border-color,#e8ecf0);border-radius:18px;padding:22px;">
+                    <h3 style="margin-bottom:12px;font-size:18px;font-weight:700;"><i class="fas fa-chart-area" style="color:#2E7D32;"></i> NDVI &amp; NDWI Historical Trend (ApexCharts)</h3>
+                    <div id="apexTrendChart" style="min-height:280px;"></div>
+                </div>
+                <div style="background:var(--card-bg,#fff);border:1px solid var(--border-color,#e8ecf0);border-radius:18px;padding:22px;">
+                    <h3 style="margin-bottom:12px;font-size:18px;font-weight:700;"><i class="fas fa-microscope" style="color:#0288D1;"></i> AI Disease &amp; Pest Detection</h3>
+                    <div id="diseaseDropZone" onclick="document.getElementById('diseaseFileInput').click()" style="border:2px dashed #0288D1;border-radius:14px;padding:28px 16px;text-align:center;cursor:pointer;margin-bottom:14px;">
+                        <i class="fas fa-cloud-upload-alt" style="font-size:28px;color:#0288D1;margin-bottom:8px;"></i>
+                        <div style="font-size:14px;font-weight:600;">Drop crop leaf photo here or click to upload</div>
+                        <div style="font-size:12px;color:var(--text-muted,#888);margin-top:4px;">JPEG, PNG or WebP (max 10 MB)</div>
+                        <input type="file" id="diseaseFileInput" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="analyzeDiseaseImage(this.files[0])" />
+                    </div>
+                    <div id="diseaseResultBox" style="font-size:13px;line-height:1.5;color:var(--text-secondary,#555);">Upload a plant image for instant AI diagnosis.</div>
+                </div>
+            </div>
         </div>
     </section>
 
@@ -988,7 +1143,7 @@
             <p>Get real-time insights into your crop health and take action before problems spread.</p>
             <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;">
                 <a href="signup.html" class="btn btn-primary"><i class="fas fa-rocket"></i> Start Monitoring</a>
-                <a href="contact.html" class="btn" style="background:rgba(255,255,255,0.12);color:white;border:2px solid rgba(255,255,255,0.2);">Contact Sales</a>
+                <a href="dashboard.html#faq" class="btn" style="background:rgba(255,255,255,0.12);color:white;border:2px solid rgba(255,255,255,0.2);">Contact Sales</a>
             </div>
         </div>
     </section>
@@ -1009,9 +1164,9 @@
                 </div>
                 <div class="footer-links">
                     <h4>Company</h4>
-                    <a href="about.html">About Us</a>
-                    <a href="blog.html">Blog</a>
-                    <a href="contact.html">Contact</a>
+                    <a href="dashboard.html#soil-parameters">About Us</a>
+                    <a href="dashboard.html#crop-production">Blog</a>
+                    <a href="dashboard.html#faq">Contact</a>
                 </div>
                 <div class="footer-links">
                     <h4>Legal</h4>
@@ -1046,7 +1201,134 @@
             console.log('✅ API_BASE loaded from config.js:', API_BASE);
         }
 
-        // ===== 1. MOBILE MENU =====
+        // ===== 1. DARK MODE =====
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            if (newTheme === 'dark') {
+                html.setAttribute('data-theme', 'dark');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                html.removeAttribute('data-theme');
+                localStorage.setItem('theme', 'light');
+            }
+        }
+        
+        // Load saved theme preference
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+
+        // ===== DATA EXPORT FUNCTIONS =====
+        let satelliteHistoryData = [];
+        let activeFieldId = typeof currentFieldId === 'function' ? currentFieldId() : null;
+        
+        async function exportData(format) {
+            const token = localStorage.getItem('krishi_token');
+            const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+            
+            try {
+                const fieldId = activeFieldId || 1;
+                const response = await fetch(`${API_BASE}/api/fields/${fieldId}/satellite?limit=90`, { headers });
+                
+                if (!response.ok) throw new Error('Failed to fetch data');
+                
+                const data = await response.json();
+                
+                if (format === 'csv') {
+                    exportToCSV(data);
+                } else if (format === 'json') {
+                    exportToJSON(data);
+                }
+            } catch (err) {
+                console.error('Export error:', err);
+                showToast('❌ Export failed: ' + err.message);
+            }
+        }
+        
+        function exportToCSV(data) {
+            if (!data || data.length === 0) {
+                showToast('⚠️ No data to export');
+                return;
+            }
+            
+            const headers = ['Date', 'NDVI', 'NDWI', 'Cloud %', 'Health Status', 'Source'];
+            const rows = data.map(item => [
+                item.date,
+                item.ndvi || '',
+                item.ndwi || '',
+                item.cloud_pct || '',
+                item.health_status || '',
+                item.source || ''
+            ]);
+            
+            const csvContent = [headers, ...rows]
+                .map(row => row.map(cell => `"${cell}"`).join(','))
+                .join('\n');
+            
+            downloadFile(csvContent, `satellite_data_${new Date().toISOString().split('T')[0]}.csv`, 'text/csv');
+            showToast('✅ CSV exported successfully!');
+        }
+        
+        function exportToJSON(data) {
+            if (!data || data.length === 0) {
+                showToast('⚠️ No data to export');
+                return;
+            }
+            
+            const exportObj = {
+                exported_at: new Date().toISOString(),
+                field_id: activeFieldId || 1,
+                record_count: data.length,
+                data: data
+            };
+            
+            downloadFile(JSON.stringify(exportObj, null, 2), `satellite_data_${new Date().toISOString().split('T')[0]}.json`, 'application/json');
+            showToast('✅ JSON exported successfully!');
+        }
+        
+        async function exportSatelliteImage(layerType) {
+            const token = localStorage.getItem('krishi_token');
+            const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+            
+            try {
+                const fieldId = activeFieldId || 1;
+                const response = await fetch(`${API_BASE}/api/fields/${fieldId}/satellite/raster/${layerType}`, {
+                    headers
+                });
+                
+                if (!response.ok) throw new Error('Failed to fetch image');
+                
+                const blob = await response.blob();
+                const url = URL.createObjectURL(blob);
+                
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${layerType.toUpperCase()}_map_${new Date().toISOString().split('T')[0]}.png`;
+                a.click();
+                
+                URL.revokeObjectURL(url);
+                showToast(`✅ ${layerType.toUpperCase()} map downloaded!`);
+            } catch (err) {
+                console.error('Image export error:', err);
+                showToast('❌ Failed to download image');
+            }
+        }
+        
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ===== 2. MOBILE MENU =====
         document.getElementById('mobileMenuBtn').addEventListener('click', function() {
             document.getElementById('navLinks').classList.toggle('active');
             const icon = this.querySelector('i');
@@ -1089,7 +1371,7 @@
         let drawnItemsNDVI = null;
         let drawnItemsNDWI = null;
         let currentFieldList = [];
-        let currentFieldId = currentFieldId || 1;
+        activeFieldId = activeFieldId || 1;
         let activePolygonGeoJSON = null;
 
         function initLeafletMaps() {
@@ -1235,27 +1517,26 @@
 
                     // 2. Fetch and Overlay Authentic Sentinel-2 Multispectral PNGs
                     const token = localStorage.getItem('krishi_token');
-                    if (token) {
-                        try {
-                            const [ndviRes, ndwiRes] = await Promise.all([
-                                fetch(`${API_BASE}/api/fields/${field.id}/satellite/raster/ndvi`, { headers: authHeaders() }),
-                                fetch(`${API_BASE}/api/fields/${field.id}/satellite/raster/ndwi`, { headers: authHeaders() })
-                            ]);
+                    const rasterHeaders = token ? { 'Authorization': `Bearer ${token}` } : {};
+                    try {
+                        const [ndviRes, ndwiRes] = await Promise.all([
+                            fetch(`${API_BASE}/api/fields/${field.id}/satellite/raster/ndvi`, { headers: rasterHeaders }),
+                            fetch(`${API_BASE}/api/fields/${field.id}/satellite/raster/ndwi`, { headers: rasterHeaders })
+                        ]);
 
-                            if (ndviRes.ok) {
-                                const ndviBlob = await ndviRes.blob();
-                                const ndviUrl = URL.createObjectURL(ndviBlob);
-                                ndviImageLayer = L.imageOverlay(ndviUrl, bounds, { opacity: 0.85 }).addTo(ndviMapInstance);
-                            }
-
-                            if (ndwiRes.ok) {
-                                const ndwiBlob = await ndwiRes.blob();
-                                const ndwiUrl = URL.createObjectURL(ndwiBlob);
-                                ndwiImageLayer = L.imageOverlay(ndwiUrl, bounds, { opacity: 0.85 }).addTo(ndwiMapInstance);
-                            }
-                        } catch (e) {
-                            console.error('Raster image overlay error:', e);
+                        if (ndviRes.ok) {
+                            const ndviBlob = await ndviRes.blob();
+                            const ndviUrl = URL.createObjectURL(ndviBlob);
+                            ndviImageLayer = L.imageOverlay(ndviUrl, bounds, { opacity: 0.85 }).addTo(ndviMapInstance);
                         }
+
+                        if (ndwiRes.ok) {
+                            const ndwiBlob = await ndwiRes.blob();
+                            const ndwiUrl = URL.createObjectURL(ndwiBlob);
+                            ndwiImageLayer = L.imageOverlay(ndwiUrl, bounds, { opacity: 0.85 }).addTo(ndwiMapInstance);
+                        }
+                    } catch (e) {
+                        console.error('Raster image overlay error:', e);
                     }
                 }
 
@@ -1307,8 +1588,8 @@
                 activePolygonGeoJSON = geometry;
                 
                 // Create or update field object
-                const fieldObj = currentFieldList.find(f => f.id === currentFieldId) || { 
-                    id: currentFieldId || 1,
+                const fieldObj = currentFieldList.find(f => f.id === activeFieldId) || { 
+                    id: activeFieldId || 1,
                     name: 'My Field', 
                     crop_type: 'Wheat', 
                     polygon: geometry,
@@ -1363,7 +1644,7 @@
                 console.log('Saving polygon with center:', { lat: centerLat, lon: centerLon });
 
                 // If no field exists, create one first
-                if (!currentFieldId || currentFieldList.length === 0) {
+                if (!activeFieldId || currentFieldList.length === 0) {
                     console.log('Creating new field with polygon...');
                     const createRes = await fetch(`${API_BASE}/api/fields`, {
                         method: 'POST',
@@ -1379,8 +1660,8 @@
                     
                     if (createRes.ok) {
                         const newField = await createRes.json();
-                        currentFieldId = newField.id;
-                        console.log('✅ Field created with ID:', currentFieldId);
+                        activeFieldId = newField.id;
+                        console.log('✅ Field created with ID:', activeFieldId);
                         await loadUserFields();
                         showToast('✅ Field created and boundary saved! Now click "Fetch Sentinel-2" to get NDVI/NDWI data.');
                         return;
@@ -1391,8 +1672,8 @@
                 }
 
                 // Update existing field with polygon
-                console.log('Updating field', currentFieldId, 'with polygon...');
-                const res = await fetch(`${API_BASE}/api/fields/${currentFieldId}`, {
+                console.log('Updating field', activeFieldId, 'with polygon...');
+                const res = await fetch(`${API_BASE}/api/fields/${activeFieldId}`, {
                     method: 'PUT',
                     headers: headers,
                     body: JSON.stringify({
@@ -1422,7 +1703,7 @@
                 return;
             }
             
-            if (!currentFieldId) {
+            if (!activeFieldId) {
                 showToast('⚠️ No field selected. Please select or create a field first.');
                 return;
             }
@@ -1433,9 +1714,9 @@
             showToast('🛰️ Requesting Sentinel-2 satellite indices for field... This may take 10-30 seconds.');
             
             try {
-                console.log(`Fetching Sentinel-2 data for field ${currentFieldId}...`);
+                console.log(`Fetching Sentinel-2 data for field ${activeFieldId}...`);
                 
-                const refreshRes = await fetch(`${API_BASE}/api/fields/${currentFieldId}/satellite/refresh`, {
+                const refreshRes = await fetch(`${API_BASE}/api/fields/${activeFieldId}/satellite/refresh`, {
                     method: 'POST',
                     headers: headers
                 });
@@ -1503,8 +1784,8 @@
                     select.appendChild(opt);
                 });
 
-                currentFieldId = currentFieldList[0].id;
-                console.log('✅ Field selector populated. Current field ID:', currentFieldId);
+                activeFieldId = currentFieldList[0].id;
+                console.log('✅ Field selector populated. Current field ID:', activeFieldId);
                 
                 await fetchFieldHealth();
             } catch (err) {
@@ -1517,8 +1798,8 @@
         }
 
         function onFieldChange(fieldId) {
-            currentFieldId = parseInt(fieldId);
-            const field = currentFieldList.find(f => f.id === currentFieldId);
+            activeFieldId = parseInt(fieldId);
+            const field = currentFieldList.find(f => f.id === activeFieldId);
             if (field) {
                 fetchFieldHealth();
             }
@@ -1529,40 +1810,54 @@
             const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
 
             try {
-                const res = await fetch(`${API_BASE}/api/fields/${currentFieldId}/health`, { headers });
+                const res = await fetch(`${API_BASE}/api/fields/${activeFieldId}/health`, { headers });
                 if (!res.ok) return;
                 const health = await res.json();
 
-                // Apply metrics to DOM
-                const ndviVal = health.ndvi != null ? health.ndvi : 0.72;
-                const ndwiVal = health.ndwi != null ? health.ndwi : 0.38;
+                // Apply real metrics from database/API to DOM
+                const hasData = health.ndvi != null && health.ndwi != null;
+                const ndviVal = health.ndvi != null ? Number(health.ndvi) : null;
+                const ndwiVal = health.ndwi != null ? Number(health.ndwi) : null;
 
-                document.getElementById('ndviAvg').textContent = ndviVal.toFixed(2);
-                document.getElementById('ndwiAvg').textContent = ndwiVal.toFixed(2);
+                document.getElementById('ndviAvg').textContent = ndviVal != null ? ndviVal.toFixed(2) : '--';
+                document.getElementById('ndwiAvg').textContent = ndwiVal != null ? ndwiVal.toFixed(2) : '--';
+                const obsEl = document.getElementById('currentFieldObservedAt');
+                if (obsEl) obsEl.textContent = health.observed_at || 'Not fetched';
 
-                const field = currentFieldList.find(f => f.id === currentFieldId);
-                if (field) {
-                    renderFieldOnMaps(field, ndviVal, ndwiVal);
+                const ndviBadge = document.getElementById('ndviBadge');
+                const ndwiBadge = document.getElementById('ndwiBadge');
+                if (hasData) {
+                    if (ndviBadge) ndviBadge.innerHTML = `<i class="fas fa-satellite"></i> ${health.observed_at || 'Sentinel-2 Live'}`;
+                    if (ndwiBadge) ndwiBadge.innerHTML = `<i class="fas fa-tint"></i> Cloud: ${health.cloud_pct != null ? health.cloud_pct + '%' : '--'}`;
                 }
 
-                const ndviHealthyPct = Math.min(100, Math.max(0, Math.round(ndviVal * 105)));
-                const ndviModeratePct = Math.min(100 - ndviHealthyPct, Math.max(0, Math.round((1 - ndviVal) * 60)));
-                const ndviStressedPct = Math.max(0, 100 - ndviHealthyPct - ndviModeratePct);
+                const field = currentFieldList.find(f => f.id === activeFieldId);
+                if (field) {
+                    renderFieldOnMaps(field, ndviVal ?? 0.5, ndwiVal ?? 0.2);
+                }
 
-                document.getElementById('ndviHealthy').textContent = ndviHealthyPct + '%';
-                document.getElementById('ndviModerate').textContent = ndviModeratePct + '%';
-                document.getElementById('ndviStressed').textContent = ndviStressedPct + '%';
+                if (hasData) {
+                    const ndviHealthyPct = Math.min(100, Math.max(0, Math.round(ndviVal * 105)));
+                    const ndviModeratePct = Math.min(100 - ndviHealthyPct, Math.max(0, Math.round((1 - ndviVal) * 60)));
+                    const ndviStressedPct = Math.max(0, 100 - ndviHealthyPct - ndviModeratePct);
 
-                const ndwiGoodPct = Math.min(100, Math.max(0, Math.round((ndwiVal + 0.2) * 110)));
-                const ndwiStressPct = Math.min(100 - ndwiGoodPct, Math.max(0, Math.round((0.5 - ndwiVal) * 80)));
-                const ndwiCritPct = Math.max(0, 100 - ndwiGoodPct - ndwiStressPct);
+                    document.getElementById('ndviHealthy').textContent = ndviHealthyPct + '%';
+                    document.getElementById('ndviModerate').textContent = ndviModeratePct + '%';
+                    document.getElementById('ndviStressed').textContent = ndviStressedPct + '%';
 
-                document.getElementById('ndwiGood').textContent = ndwiGoodPct + '%';
-                document.getElementById('ndwiStress').textContent = ndwiStressPct + '%';
-                document.getElementById('ndwiCritical').textContent = ndwiCritPct + '%';
+                    const ndwiGoodPct = Math.min(100, Math.max(0, Math.round((ndwiVal + 0.2) * 110)));
+                    const ndwiStressPct = Math.min(100 - ndwiGoodPct, Math.max(0, Math.round((0.5 - ndwiVal) * 80)));
+                    const ndwiCritPct = Math.max(0, 100 - ndwiGoodPct - ndwiStressPct);
 
-                updateAnalysis(ndviVal, ndwiVal, health);
-                updatePredictions(ndviVal, ndwiVal, health);
+                    document.getElementById('ndwiGood').textContent = ndwiGoodPct + '%';
+                    document.getElementById('ndwiStress').textContent = ndwiStressPct + '%';
+                    document.getElementById('ndwiCritical').textContent = ndwiCritPct + '%';
+
+                    updateAnalysis(ndviVal, ndwiVal, health);
+                    updatePredictions(ndviVal, ndwiVal, health);
+                } else {
+                    document.getElementById('aiInsight').textContent = health.reason || 'No satellite observation yet. Click "Fetch Sentinel-2" to retrieve indices.';
+                }
             } catch (err) {
                 console.error('Fetch health error:', err);
             }
@@ -1580,24 +1875,25 @@
             const ndviAction = document.getElementById('ndviActionBtn');
             const ndviHealthStatus = document.getElementById('ndviHealthStatus');
             
+            const backendReason = healthData && (healthData.reason || healthData.summary);
             if (ndviAvg > 0.7) {
                 ndviStatusBox.className = 'status-box good';
                 ndviTitle.textContent = '🟢 Excellent Crop Canopy';
-                ndviDesc.textContent = healthData && healthData.summary ? healthData.summary : 'Your crops are thriving with strong biomass and green leaf density. Continue current schedule.';
+                ndviDesc.textContent = backendReason || 'Your crops are thriving with strong biomass and green leaf density. Continue current schedule.';
                 ndviAction.style.display = 'none';
                 ndviHealthStatus.textContent = 'Excellent';
                 ndviHealthStatus.style.color = '#2E7D32';
             } else if (ndviAvg > 0.5) {
                 ndviStatusBox.className = 'status-box good';
                 ndviTitle.textContent = '🟢 Healthy Crop Condition';
-                ndviDesc.textContent = healthData && healthData.summary ? healthData.summary : 'Your crops show healthy vegetative development across the field polygon.';
+                ndviDesc.textContent = backendReason || 'Your crops show healthy vegetative development across the field polygon.';
                 ndviAction.style.display = 'none';
                 ndviHealthStatus.textContent = 'Good';
                 ndviHealthStatus.style.color = '#43A047';
             } else if (ndviAvg > 0.3) {
                 ndviStatusBox.className = 'status-box warning';
                 ndviTitle.textContent = '🟡 Moderate Vegetation Stress';
-                ndviDesc.textContent = healthData && healthData.summary ? healthData.summary : 'NDVI shows reduced chlorophyll activity. Inspect for moisture deficit or nitrogen shortfall.';
+                ndviDesc.textContent = backendReason || 'NDVI shows reduced chlorophyll activity. Inspect for moisture deficit or nitrogen shortfall.';
                 ndviAction.style.display = 'inline-block';
                 ndviAction.textContent = '🔍 Analyze Stressed Zones';
                 ndviAction.className = 'action-btn btn-warning';
@@ -1609,7 +1905,7 @@
             } else {
                 ndviStatusBox.className = 'status-box danger';
                 ndviTitle.textContent = '🔴 Critical Vegetation Anomaly';
-                ndviDesc.textContent = healthData && healthData.summary ? healthData.summary : 'Severe leaf loss or severe vegetation distress detected in satellite imaging.';
+                ndviDesc.textContent = backendReason || 'Severe leaf loss or severe vegetation distress detected in satellite imaging.';
                 ndviAction.style.display = 'inline-block';
                 ndviAction.textContent = '🚨 Emergency Soil Check';
                 ndviAction.className = 'action-btn btn-danger';
@@ -1707,15 +2003,118 @@
 
         // Periodic Health Poll
         setInterval(() => {
-            if (currentFieldId) {
+            if (activeFieldId) {
                 fetchFieldHealth();
             }
         }, 15000);
 
+        // ===== 9B. APEXCHARTS NDVI/NDWI TREND & AI DISEASE DETECTION =====
+        let apexTrendInstance = null;
+        async function loadApexTrend() {
+            const fid = activeFieldId || 1;
+            const el = document.getElementById('apexTrendChart');
+            if (!el || typeof ApexCharts === 'undefined') return;
+            try {
+                const resp = await fetch(`${API_BASE}/api/fields/${fid}/health/trend?days=90`);
+                const data = resp.ok ? await resp.json() : { points: [] };
+                const pts = (data.points || []).slice().reverse();
+                const categories = pts.map(p => p.date);
+                const ndviSeries = pts.map(p => p.ndvi != null ? Number(p.ndvi.toFixed(3)) : null);
+                const ndwiSeries = pts.map(p => p.ndwi != null ? Number(p.ndwi.toFixed(3)) : null);
+
+                const options = {
+                    chart: { type: 'area', height: 280, toolbar: { show: true } },
+                    series: [
+                        { name: 'NDVI', data: ndviSeries },
+                        { name: 'NDWI', data: ndwiSeries }
+                    ],
+                    colors: ['#2E7D32', '#0288D1'],
+                    stroke: { curve: 'smooth', width: 2 },
+                    xaxis: { categories },
+                    yaxis: { min: -0.5, max: 1.0 },
+                    dataLabels: { enabled: false },
+                    tooltip: { shared: true }
+                };
+                if (apexTrendInstance) apexTrendInstance.destroy();
+                apexTrendInstance = new ApexCharts(el, options);
+                apexTrendInstance.render();
+            } catch (e) {}
+        }
+
+        async function analyzeDiseaseImage(file) {
+            if (!file) return;
+            const box = document.getElementById('diseaseResultBox');
+            box.innerHTML = 'Analyzing crop image with Gemini Vision...';
+            const fid = activeFieldId || 1;
+            const form = new FormData();
+            form.append('image', file);
+            try {
+                const headers = typeof authHeaders === 'function' ? authHeaders() : {};
+                const resp = await fetch(`${API_BASE}/api/fields/${fid}/disease-detect`, {
+                    method: 'POST',
+                    headers,
+                    body: form
+                });
+                if (!resp.ok) {
+                    const err = await resp.json().catch(() => ({}));
+                    box.innerHTML = `<span style="color:#D32F2F;">${err.detail || 'Login required or upload error.'}</span>`;
+                    return;
+                }
+                const d = await resp.json();
+                box.innerHTML = `
+                    <div><strong>Diagnosis:</strong> ${d.disease} (${Math.round((d.confidence || 0) * 100)}% confidence)</div>
+                    <div><strong>Severity:</strong> ${d.severity}</div>
+                    <div><strong>Symptoms:</strong> ${d.symptoms}</div>
+                    <div><strong>Treatment:</strong> ${d.treatment}</div>
+                `;
+            } catch (e) {
+                box.innerHTML = '<span style="color:#D32F2F;">Failed to contact disease detection service.</span>';
+            }
+        }
+
+        (function initDiseaseDropAndTrend() {
+            const dz = document.getElementById('diseaseDropZone');
+            if (dz) {
+                dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.style.opacity = '0.7'; });
+                dz.addEventListener('dragleave', () => { dz.style.opacity = '1'; });
+                dz.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    dz.style.opacity = '1';
+                    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+                        analyzeDiseaseImage(e.dataTransfer.files[0]);
+                    }
+                });
+            }
+            setTimeout(loadApexTrend, 800);
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('/sw.js').catch(() => {});
+            }
+        })();
+
+        async function sendTestAlert() {
+            const fid = activeFieldId || 1;
+            try {
+                const headers = { 'Content-Type': 'application/json', ...(typeof authHeaders === 'function' ? authHeaders() : {}) };
+                const resp = await fetch(`${API_BASE}/api/fields/${fid}/alerts/test`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({})
+                });
+                const data = await resp.json().catch(() => ({}));
+                if (resp.ok) {
+                    alert('Test alert processed. Check backend alert configuration if SMTP/CallMeBot are not yet set.');
+                } else {
+                    alert(data.detail || 'Please log in to send test alerts.');
+                }
+            } catch (e) {
+                alert('Failed to send test alert.');
+            }
+        }
+
         // ===== 10. CONSOLE =====
         console.log('%c🌾 Krishi - Sentinel-2 Satellite & Field AOI Boundary System Loaded', 'font-size:16px;font-weight:900;color:#1565C0;');
     </script>
-</body>
-</html>
     <!-- Voice Assistant Widget -->
     <script src="js/voice-assistant-widget.js"></script>
+</body>
+</html>

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2E7D32" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Compare Fields — Krishi Smart Farming</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="js/config.js"></script>
+  <script>
+    if (typeof API_BASE === 'undefined') {
+      window.API_BASE = window.location.origin.includes(':8000') ? window.location.origin : 'http://localhost:8000';
+    }
+  </script>
+  <script src="js/i18n.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --surface: #ffffff;
+      --text: #1a1a2e;
+      --muted: #5a6672;
+      --border: rgba(0,0,0,0.08);
+      --primary: #2E7D32;
+      --accent: #0288D1;
+      --healthy: #2E7D32;
+      --moderate: #F57C00;
+      --stress: #D32F2F;
+    }
+    [data-theme="dark"] {
+      --bg: #0a0a12;
+      --surface: #131420;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: rgba(255,255,255,0.1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      transition: background 0.25s, color 0.25s;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: var(--primary); text-decoration: none; }
+    .nav-links { display: flex; gap: 18px; list-style: none; align-items: center; flex-wrap: wrap; }
+    .nav-links a { text-decoration: none; color: var(--muted); font-size: 14px; font-weight: 600; }
+    .nav-links a.active, .nav-links a:hover { color: var(--primary); }
+    .theme-toggle {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    main { max-width: 1200px; margin: 28px auto; padding: 0 20px; }
+    .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+    .page-head h1 { font-size: 28px; font-weight: 800; }
+    .page-head p { color: var(--muted); font-size: 14px; margin-top: 4px; }
+    .controls {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .field-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      user-select: none;
+    }
+    .field-chip input { accent-color: var(--primary); }
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+    }
+    .field-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.04);
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .card-top h2 { font-size: 18px; font-weight: 700; }
+    .crop-pill { font-size: 12px; color: var(--muted); text-transform: capitalize; margin-top: 2px; }
+    .status-badge {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      padding: 4px 10px; border-radius: 999px; color: #fff;
+    }
+    .status-healthy { background: var(--healthy); }
+    .status-moderate { background: var(--moderate); }
+    .status-high_stress { background: var(--stress); }
+    .status-unknown { background: #64748b; }
+    .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .metric {
+      background: rgba(46,125,50,0.06);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    [data-theme="dark"] .metric { background: rgba(255,255,255,0.04); }
+    .metric .label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .metric .val { font-size: 18px; font-weight: 700; margin-top: 4px; }
+    .reason { font-size: 12px; color: var(--muted); line-height: 1.5; border-top: 1px solid var(--border); padding-top: 10px; }
+    @media (max-width: 768px) {
+      header { padding: 12px 16px; }
+      .page-head h1 { font-size: 22px; }
+    }
+    @media (max-width: 480px) {
+      .metrics { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="dashboard.html"><span>🌾</span><span>Krishi</span></a>
+    <ul class="nav-links">
+      <li><a href="dashboard.html" data-i18n="nav_dashboard">Dashboard</a></li>
+      <li><a href="crop-health.html" data-i18n="nav_crop_health">Crop Health</a></li>
+      <li><a href="field-compare.html" class="active" data-i18n="nav_compare">Compare Fields</a></li>
+      <li><a href="task-calendar.html" data-i18n="nav_tasks">Task Calendar</a></li>
+      <li><a href="esp32-monitor.html" data-i18n="nav_esp32">ESP32 Monitor</a></li>
+      <li><button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode">🌓</button></li>
+    </ul>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <div>
+        <h1>Multi-Field Comparison</h1>
+        <p>Side-by-side NDVI, NDWI, soil moisture, temperature, and health verdicts across your fields.</p>
+      </div>
+    </div>
+
+    <div class="controls" id="fieldPicker">
+      <span style="font-size:13px;font-weight:600;color:var(--muted);">Select fields:</span>
+      <span id="chipContainer" style="display:flex;gap:8px;flex-wrap:wrap;">Loading fields...</span>
+      <button class="btn" onclick="runCompare()"><i class="fas fa-columns"></i> Compare</button>
+    </div>
+
+    <div class="compare-grid" id="compareGrid">
+      <div style="color:var(--muted);font-size:14px;">Select fields and click Compare to view side-by-side metrics.</div>
+    </div>
+  </main>
+
+  <script>
+    function toggleTheme() {
+      const html = document.documentElement;
+      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      try { localStorage.setItem('krishi_theme', next); } catch (e) {}
+    }
+    (function initTheme() {
+      try {
+        const saved = localStorage.getItem('krishi_theme');
+        if (saved) document.documentElement.setAttribute('data-theme', saved);
+      } catch (e) {}
+    })();
+
+    let availableFields = [];
+
+    async function loadFieldList() {
+      const container = document.getElementById('chipContainer');
+      try {
+        const headers = typeof authHeaders === 'function' ? authHeaders() : {};
+        const resp = await fetch(`${API_BASE}/api/fields`, { headers });
+        availableFields = resp.ok ? await resp.json() : [];
+        if (!Array.isArray(availableFields) || availableFields.length === 0) {
+          availableFields = [{ id: 1, name: 'Field 1' }];
+        }
+      } catch (e) {
+        availableFields = [{ id: 1, name: 'Field 1' }];
+      }
+      container.innerHTML = availableFields.map((f, idx) => `
+        <label class="field-chip">
+          <input type="checkbox" value="${f.id}" ${idx < 3 ? 'checked' : ''} />
+          <span>${f.name || ('Field #' + f.id)}</span>
+        </label>
+      `).join('');
+      runCompare();
+    }
+
+    async function runCompare() {
+      const checked = [...document.querySelectorAll('#chipContainer input:checked')].map(i => i.value);
+      const grid = document.getElementById('compareGrid');
+      if (checked.length === 0) {
+        grid.innerHTML = '<div style="color:var(--muted);">Please select at least one field.</div>';
+        return;
+      }
+      try {
+        const headers = typeof authHeaders === 'function' ? authHeaders() : {};
+        const resp = await fetch(`${API_BASE}/api/fields/compare?ids=${encodeURIComponent(checked.join(','))}`, { headers });
+        const data = await resp.json();
+        const items = data.fields || [];
+        if (items.length === 0) {
+          grid.innerHTML = '<div style="color:var(--muted);">No matching fields found.</div>';
+          return;
+        }
+        grid.innerHTML = items.map(f => {
+          const st = f.health_status || 'unknown';
+          const fmt = (v, suffix = '') => (v === null || v === undefined) ? '—' : `${Number(v).toFixed(2)}${suffix}`;
+          return `
+            <div class="field-card">
+              <div class="card-top">
+                <div>
+                  <h2>${f.name}</h2>
+                  <div class="crop-pill">${f.crop_type || 'general'} · Field #${f.field_id}</div>
+                </div>
+                <span class="status-badge status-${st}">${st.replace('_', ' ')}</span>
+              </div>
+              <div class="metrics">
+                <div class="metric"><div class="label">NDVI</div><div class="val">${fmt(f.ndvi)}</div></div>
+                <div class="metric"><div class="label">NDWI</div><div class="val">${fmt(f.ndwi)}</div></div>
+                <div class="metric"><div class="label">Soil Moisture</div><div class="val">${f.moisture != null ? f.moisture.toFixed(1) + '%' : '—'}</div></div>
+                <div class="metric"><div class="label">Temperature</div><div class="val">${f.temperature != null ? f.temperature.toFixed(1) + '°C' : '—'}</div></div>
+              </div>
+              <div class="reason">${f.health_reason || 'No health notes yet.'}</div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        grid.innerHTML = '<div style="color:#D32F2F;">Failed to load comparison data.</div>';
+      }
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+    loadFieldList();
+  </script>
+  <script src="js/voice-assistant-widget.js"></script>
+</body>
+</html>

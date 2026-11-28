@@ -30,3 +30,8 @@ google-genai==0.2.2
 
 # --- Serial port monitor (ESP32 USB streaming) ---
 pyserial==3.5
+
+# --- Satellite imagery processing ---
+rasterio==1.4.1
+numpy==1.26.4
+Pillow>=10.4.0

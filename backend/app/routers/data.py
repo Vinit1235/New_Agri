@@ -119,7 +119,7 @@ def list_readings(
     from_: Optional[datetime] = Query(default=None, alias="from"),
     to: Optional[datetime] = Query(default=None),
     limit: int = Query(default=500, ge=1, le=5000),
-    user: models.User = Depends(get_current_user),
+    user: Optional[models.User] = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
 ):
     f = _owned_field(field_id, user, db)
@@ -145,7 +145,7 @@ def list_events(
     from_: Optional[datetime] = Query(default=None, alias="from"),
     to: Optional[datetime] = Query(default=None),
     limit: int = Query(default=200, ge=1, le=2000),
-    user: models.User = Depends(get_current_user),
+    user: Optional[models.User] = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
 ):
     f = _owned_field(field_id, user, db)

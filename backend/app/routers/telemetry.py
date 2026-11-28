@@ -103,6 +103,31 @@ def ingest_telemetry(
     db.commit()
     db.refresh(reading)
 
+    if device.field_id is not None:
+        try:
+            import anyio
+            from .ws import manager
+
+            ws_payload = {
+                "type": "telemetry",
+                "field_id": device.field_id,
+                "device_id": device.device_id,
+                "moisture": reading.moisture,
+                "temperature": reading.temperature,
+                "humidity": reading.humidity,
+                "turbidity_ntu": reading.turbidity_ntu,
+                "flow_rate_lpm": reading.flow_rate_lpm,
+                "session_volume_L": reading.session_volume_L,
+                "total_volume_L": reading.total_volume_L,
+                "pump": payload.pump,
+                "fertilizer": payload.fertilizer,
+                "action_name": payload.action_name,
+                "timestamp": ts.isoformat(),
+            }
+            anyio.from_thread.run(manager.broadcast, device.field_id, ws_payload)
+        except Exception:
+            pass  # Never fail telemetry ingestion if no event loop or WS clients
+
     return schemas.TelemetryAck(
         ok=True,
         reading_id=reading.id,

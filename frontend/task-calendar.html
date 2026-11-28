@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2E7D32" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Task Calendar — Krishi Smart Farming</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="js/config.js"></script>
+  <script>
+    if (typeof API_BASE === 'undefined') {
+      window.API_BASE = window.location.origin.includes(':8000') ? window.location.origin : 'http://localhost:8000';
+    }
+  </script>
+  <script src="js/i18n.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --surface: #ffffff;
+      --text: #1a1a2e;
+      --muted: #5a6672;
+      --border: rgba(0,0,0,0.08);
+      --primary: #2E7D32;
+    }
+    [data-theme="dark"] {
+      --bg: #0a0a12;
+      --surface: #131420;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: rgba(255,255,255,0.1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    header {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 14px 28px; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 50;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: var(--primary); text-decoration: none; }
+    .nav-links { display: flex; gap: 18px; list-style: none; align-items: center; flex-wrap: wrap; }
+    .nav-links a { text-decoration: none; color: var(--muted); font-size: 14px; font-weight: 600; }
+    .nav-links a.active, .nav-links a:hover { color: var(--primary); }
+    .theme-toggle { border: 1px solid var(--border); background: transparent; color: var(--text); border-radius: 10px; padding: 6px 10px; cursor: pointer; }
+    main { max-width: 1150px; margin: 28px auto; padding: 0 20px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 20px; }
+    .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .cal-dow { text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); padding: 6px 0; }
+    .cal-day {
+      min-height: 68px; border: 1px solid var(--border); border-radius: 10px;
+      padding: 6px; font-size: 12px; display: flex; flex-direction: column; justify-content: space-between;
+      cursor: pointer;
+    }
+    .cal-day.today { border-color: var(--primary); background: rgba(46,125,50,0.08); }
+    .dots { display: flex; gap: 4px; flex-wrap: wrap; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+    .dot.done { background: #94a3b8; }
+    .btn { background: var(--primary); color: #fff; border: none; border-radius: 10px; padding: 9px 14px; font-weight: 600; cursor: pointer; font-size: 13px; }
+    .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .task-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+    .task-item {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .task-item.done .task-title { text-decoration: line-through; color: var(--muted); }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      display: none; align-items: center; justify-content: center; z-index: 200;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--surface); border-radius: 16px; padding: 24px; width: 92%; max-width: 420px; display: flex; flex-direction: column; gap: 12px; }
+    .modal input, .modal textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-family: inherit;
+    }
+    @media (max-width: 768px) {
+      main { grid-template-columns: 1fr; }
+      header { padding: 12px 16px; }
+    }
+    @media (max-width: 480px) {
+      .cal-day { min-height: 52px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="dashboard.html"><span>🌾</span><span>Krishi</span></a>
+    <ul class="nav-links">
+      <li><a href="dashboard.html" data-i18n="nav_dashboard">Dashboard</a></li>
+      <li><a href="crop-health.html" data-i18n="nav_crop_health">Crop Health</a></li>
+      <li><a href="field-compare.html" data-i18n="nav_compare">Compare Fields</a></li>
+      <li><a href="task-calendar.html" class="active" data-i18n="nav_tasks">Task Calendar</a></li>
+      <li><button class="theme-toggle" onclick="toggleTheme()">🌓</button></li>
+    </ul>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="cal-head">
+        <button class="btn btn-ghost" onclick="shiftMonth(-1)">‹ Prev</button>
+        <h2 id="monthLabel">Calendar</h2>
+        <button class="btn btn-ghost" onclick="shiftMonth(1)">Next ›</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </section>
+
+    <section class="card">
+      <div class="cal-head">
+        <h2>Field Tasks</h2>
+        <button class="btn" onclick="openModal()"><i class="fas fa-plus"></i> Add Task</button>
+      </div>
+      <div class="task-list" id="taskList">Loading tasks...</div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="taskModal">
+    <div class="modal">
+      <h3>New Field Task</h3>
+      <input type="text" id="taskTitle" placeholder="Task title (e.g., Apply Urea top-dressing)" />
+      <input type="date" id="taskDate" />
+      <textarea id="taskDesc" rows="3" placeholder="Optional notes..."></textarea>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn" onclick="saveTask()">Save Task</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const html = document.documentElement;
+      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      try { localStorage.setItem('krishi_theme', next); } catch (e) {}
+    }
+    (function initTheme() {
+      try {
+        const saved = localStorage.getItem('krishi_theme');
+        if (saved) document.documentElement.setAttribute('data-theme', saved);
+      } catch (e) {}
+    })();
+
+    const fieldId = typeof currentFieldId === 'function' ? currentFieldId() : 1;
+    let viewDate = new Date();
+    let tasks = [];
+
+    function shiftMonth(delta) {
+      viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + delta, 1);
+      renderCalendar();
+    }
+
+    function openModal(presetDate) {
+      document.getElementById('taskDate').value = presetDate || new Date().toISOString().slice(0, 10);
+      document.getElementById('taskModal').classList.add('open');
+    }
+    function closeModal() {
+      document.getElementById('taskModal').classList.remove('open');
+    }
+
+    async function loadTasks() {
+      try {
+        const headers = typeof authHeaders === 'function' ? authHeaders() : {};
+        const resp = await fetch(`${API_BASE}/api/fields/${fieldId}/tasks`, { headers });
+        tasks = resp.ok ? await resp.json() : [];
+      } catch (e) {
+        tasks = [];
+      }
+      renderCalendar();
+      renderTaskList();
+    }
+
+    async function saveTask() {
+      const title = document.getElementById('taskTitle').value.trim();
+      const due_date = document.getElementById('taskDate').value || null;
+      const description = document.getElementById('taskDesc').value.trim() || null;
+      if (!title) return;
+      const headers = { 'Content-Type': 'application/json', ...(typeof authHeaders === 'function' ? authHeaders() : {}) };
+      const resp = await fetch(`${API_BASE}/api/fields/${fieldId}/tasks`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ title, due_date, description })
+      });
+      if (resp.ok) {
+        document.getElementById('taskTitle').value = '';
+        document.getElementById('taskDesc').value = '';
+        closeModal();
+        loadTasks();
+      } else {
+        alert('Please log in to create tasks.');
+      }
+    }
+
+    async function toggleTask(id, done) {
+      const headers = { 'Content-Type': 'application/json', ...(typeof authHeaders === 'function' ? authHeaders() : {}) };
+      const resp = await fetch(`${API_BASE}/api/fields/${fieldId}/tasks/${id}`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ done })
+      });
+      if (resp.ok) loadTasks();
+    }
+
+    async function removeTask(id) {
+      const headers = typeof authHeaders === 'function' ? authHeaders() : {};
+      const resp = await fetch(`${API_BASE}/api/fields/${fieldId}/tasks/${id}`, {
+        method: 'DELETE',
+        headers
+      });
+      if (resp.ok) loadTasks();
+    }
+
+    function renderCalendar() {
+      const y = viewDate.getFullYear();
+      const m = viewDate.getMonth();
+      document.getElementById('monthLabel').textContent = viewDate.toLocaleString('default', { month: 'long', year: 'numeric' });
+      const firstDow = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const todayStr = new Date().toISOString().slice(0, 10);
+
+      let html = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => `<div class="cal-dow">${d}</div>`).join('');
+      for (let i = 0; i < firstDow; i++) html += '<div></div>';
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dayTasks = tasks.filter(t => t.due_date === iso);
+        const dots = dayTasks.map(t => `<span class="dot ${t.done ? 'done' : ''}" title="${t.title}"></span>`).join('');
+        html += `<div class="cal-day ${iso === todayStr ? 'today' : ''}" onclick="openModal('${iso}')">
+          <span>${d}</span>
+          <div class="dots">${dots}</div>
+        </div>`;
+      }
+      document.getElementById('calGrid').innerHTML = html;
+    }
+
+    function renderTaskList() {
+      const el = document.getElementById('taskList');
+      if (tasks.length === 0) {
+        el.innerHTML = '<div style="color:var(--muted);font-size:13px;">No scheduled tasks yet. Click Add Task to create one.</div>';
+        return;
+      }
+      el.innerHTML = tasks.map(t => `
+        <div class="task-item ${t.done ? 'done' : ''}">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask(${t.id}, this.checked)" />
+            <div>
+              <div class="task-title" style="font-weight:600;font-size:14px;">${t.title}</div>
+              <div style="font-size:11px;color:var(--muted);">${t.due_date || 'No due date'}${t.description ? ' · ' + t.description : ''}</div>
+            </div>
+          </div>
+          <button class="btn btn-ghost" style="padding:4px 8px;font-size:12px;" onclick="removeTask(${t.id})">✕</button>
+        </div>
+      `).join('');
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+    loadTasks();
+  </script>
+  <script src="js/voice-assistant-widget.js"></script>
+</body>
+</html>

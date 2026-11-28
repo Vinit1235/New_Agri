@@ -7,7 +7,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <script src="js/config.js"></script></script>
+    <script src="js/config.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         html { scroll-behavior: smooth; }
@@ -1100,7 +1100,7 @@
             <p>Start using smart fertilizer management to increase production and save money.</p>
             <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;">
                 <a href="signup.html" class="btn btn-primary"><i class="fas fa-rocket"></i> Start Free Trial</a>
-                <a href="contact.html" class="btn" style="background:rgba(255,255,255,0.12);color:white;border:2px solid rgba(255,255,255,0.2);">Contact Sales</a>
+                <a href="dashboard.html#faq" class="btn" style="background:rgba(255,255,255,0.12);color:white;border:2px solid rgba(255,255,255,0.2);">Contact Sales</a>
             </div>
         </div>
     </section>
@@ -1121,9 +1121,9 @@
                 </div>
                 <div class="footer-links">
                     <h4>Company</h4>
-                    <a href="about.html">About Us</a>
-                    <a href="blog.html">Blog</a>
-                    <a href="contact.html">Contact</a>
+                    <a href="dashboard.html#soil-parameters">About Us</a>
+                    <a href="dashboard.html#crop-production">Blog</a>
+                    <a href="dashboard.html#faq">Contact</a>
                 </div>
                 <div class="footer-links">
                     <h4>Legal</h4>
@@ -1197,7 +1197,7 @@
             return Math.round((Math.random() * (max - min) + min) * 10) / 10;
         }
 
-        let currentFieldId = currentFieldId || 1;
+        let activeFieldId = typeof currentFieldId === 'function' ? currentFieldId() : 1;
 
         function updateSensorData() {
             const token = getToken();
@@ -1206,7 +1206,7 @@
                 return;
             }
 
-            fetch(`${API_BASE}/api/fields/${currentFieldId}/readings/latest`, {
+            fetch(`${API_BASE}/api/fields/${activeFieldId}/readings/latest`, {
                 headers: authHeaders()
             })
             .then(r => r.json())

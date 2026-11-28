@@ -3,21 +3,110 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#2E7D32" />
+    <link rel="manifest" href="manifest.json" />
     <title>Krishi - Smart Farming Platform</title>
     
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="js/config.js"></script>
+    <script src="js/i18n.js"></script>
+    <script src="js/mobile-nav.js"></script>
 
     <style>
+        /* ===== DARK MODE SUPPORT ===== */
+        :root {
+            --bg-primary: #f0f4f8;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #f8fafc;
+            --text-primary: #1a1a2e;
+            --text-secondary: #555555;
+            --text-muted: #888888;
+            --border-color: #e8ecf0;
+            --shadow-color: rgba(0,0,0,0.06);
+            --card-bg: #ffffff;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #0a0a12;
+            --bg-secondary: #12121c;
+            --bg-tertiary: #1a1a28;
+            --text-primary: #e8e8f0;
+            --text-secondary: #a0a0b0;
+            --text-muted: #606070;
+            --border-color: #2a2a3a;
+            --shadow-color: rgba(0,0,0,0.3);
+            --card-bg: #16162a;
+        }
+
         * { margin: 0; padding: 0; box-sizing: border-box; }
         html { scroll-behavior: smooth; }
         body {
             font-family: 'Inter', sans-serif;
-            color: #1a1a2e;
-            background: #f0f4f8;
+            color: var(--text-primary);
+            background: var(--bg-primary);
             line-height: 1.6;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        /* Dark Mode Toggle */
+        .theme-toggle {
+            background: none;
+            border: 2px solid var(--border-color);
+            border-radius: 50px;
+            padding: 6px 12px;
+            cursor: pointer;
+            font-size: 15px;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .theme-toggle:hover {
+            background: var(--bg-tertiary);
+            transform: scale(1.05);
+        }
+        .theme-toggle .icon-sun { display: none; }
+        .theme-toggle .icon-moon { display: inline-block; }
+        [data-theme="dark"] .theme-toggle .icon-sun { display: inline-block; }
+        [data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+        [data-theme="dark"] .header,
+        [data-theme="dark"] .header.scrolled { background: rgba(18, 18, 28, 0.96); border-bottom-color: var(--border-color); }
+        [data-theme="dark"] .header.scrolled .nav-logo span,
+        [data-theme="dark"] .header.scrolled .nav-links a,
+        [data-theme="dark"] .header.scrolled .mobile-menu-btn { color: var(--text-primary); }
+        [data-theme="dark"] .soil-parameters,
+        [data-theme="dark"] .crop-production,
+        [data-theme="dark"] .testimonials { background: var(--bg-secondary); }
+        [data-theme="dark"] .feature-details,
+        [data-theme="dark"] .live-data-section,
+        [data-theme="dark"] .faq-section { background: var(--bg-primary); }
+        [data-theme="dark"] .section-title,
+        [data-theme="dark"] .parameter-card .param-header .param-name,
+        [data-theme="dark"] .feature-detail-card .feature-header .title-area h3,
+        [data-theme="dark"] .faq-item .faq-question { color: var(--text-primary); }
+        [data-theme="dark"] .section-subtitle,
+        [data-theme="dark"] .parameter-card .param-description,
+        [data-theme="dark"] .feature-detail-card .feature-body .description,
+        [data-theme="dark"] .testimonial-card blockquote,
+        [data-theme="dark"] .faq-item .faq-answer { color: var(--text-secondary); }
+        [data-theme="dark"] .parameter-card,
+        [data-theme="dark"] .feature-detail-card,
+        [data-theme="dark"] .live-data-card,
+        [data-theme="dark"] .main-chart,
+        [data-theme="dark"] .mini-chart,
+        [data-theme="dark"] .info-card,
+        [data-theme="dark"] .remote-control,
+        [data-theme="dark"] .production-card,
+        [data-theme="dark"] .production-stat,
+        [data-theme="dark"] .testimonial-card,
+        [data-theme="dark"] .faq-item,
+        [data-theme="dark"] .remote-item {
+            background: var(--card-bg);
+            border-color: var(--border-color);
+            color: var(--text-primary);
         }
         a { text-decoration: none; color: inherit; }
         ul { list-style: none; }
@@ -752,23 +841,32 @@
             </a>
             <ul class="nav-links" id="navLinks">
                 <li><a href="#soil-parameters">Soil Parameters</a></li>
-                <li><a href="#feature-details">Smart Features</a></li>
+                <li><a href="crop-health.html" data-i18n="nav_crop_health">Crop Health</a></li>
+                <li><a href="watershed-wells.html">Watershed &amp; Wells</a></li>
+                <li><a href="field-compare.html" data-i18n="nav_compare">Compare Fields</a></li>
+                <li><a href="task-calendar.html" data-i18n="nav_tasks">Task Calendar</a></li>
+                <li><a href="fields-devices.html">Fields &amp; Devices</a></li>
                 <li><a href="#live-data">Live Data</a></li>
-                <li><a href="#crop-production">Crop Data</a></li>
-                <li><a href="#testimonials">Reviews</a></li>
-                <li><a href="#faq">FAQ</a></li>
                 <li><a href="login.html" class="btn btn-outline btn-sm">Login</a></li>
                 <li><a href="signup.html" class="btn btn-primary btn-sm">Get Started</a></li>
+                <li><button id="installAppBtn" class="btn btn-outline btn-sm" style="display:none;" data-i18n="install_app">Install App</button></li>
+                <li>
+                    <button class="theme-toggle" onclick="toggleDarkMode()" title="Toggle dark mode">
+                        <span class="icon-moon">🌙</span>
+                        <span class="icon-sun">☀️</span>
+                    </button>
+                </li>
             </ul>
             <div class="nav-actions">
                 <div class="live-indicator">
                     <span class="dot"></span>
-                    <span>Live Data</span>
+                    <span id="liveModeLabel">Live Data</span>
                 </div>
                 <div class="language-selector">
                     <select id="languageSelect" onchange="changeLanguage(this.value)">
                         <option value="en">🌍 English</option>
                         <option value="hi">🇮🇳 हिंदी</option>
+                        <option value="mr">🇮🇳 मराठी</option>
                         <option value="ta">🇮🇳 தமிழ்</option>
                     </select>
                 </div>
@@ -811,6 +909,20 @@
                     </div>
                 </div>
             </div>
+        </div>
+    </section>
+
+    <!-- ============================================
+    7-DAY WEATHER FORECAST & IRRIGATION ADVISORY
+    ============================================ -->
+    <section class="section" id="weather-forecast" style="padding: 48px 0;">
+        <div class="container">
+            <div class="section-header" style="margin-bottom:24px;">
+                <span class="section-badge"><i class="fas fa-cloud-sun-rain"></i> Weather Intelligence</span>
+                <h2 class="section-title" data-i18n="weather_title">7-Day <span class="highlight">Weather Forecast</span></h2>
+                <p class="section-subtitle" id="irrigationAdviceBanner">Loading 7-day forecast & irrigation advisory...</p>
+            </div>
+            <div id="weatherCardsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:14px;"></div>
         </div>
     </section>
 
@@ -1398,13 +1510,21 @@
                 <div style="flex:1;">
                     <strong>💡 Understanding Your Soil Data:</strong> 
                     <span style="color:#444;font-size:14px;">
-                        Nitrogen (N) for leaf growth • Phosphorus (P) for roots • Potassium (K) for disease resistance.
-                        Temperature affects nutrient uptake. Use remote controls to manage your farm.
+                    Nitrogen (N) for leaf growth • Phosphorus (P) for roots • Potassium (K) for disease resistance.
+                    Temperature affects nutrient uptake. Use remote controls to manage your farm.
                     </span>
                 </div>
-                <button class="btn btn-primary btn-sm" onclick="showToast('📊 Full data report loading...')">
-                    <i class="fas fa-file-pdf"></i> Full Report
-                </button>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button class="btn btn-primary btn-sm" onclick="exportReadingsData('csv')">
+                        <i class="fas fa-file-csv"></i> Export CSV
+                    </button>
+                    <button class="btn btn-outline btn-sm" style="color:#2E7D32;border-color:#2E7D32;" onclick="exportReadingsData('json')">
+                        <i class="fas fa-file-code"></i> Export JSON
+                    </button>
+                    <button class="btn btn-primary btn-sm" onclick="showToast('📊 Full data report loading...')">
+                        <i class="fas fa-file-pdf"></i> Full Report
+                    </button>
+                </div>
             </div>
         </div>
     </section>
@@ -1647,6 +1767,90 @@
     JAVASCRIPT - ALL WORKING
     ============================================ -->
     <script>
+        // ===== 0. DARK MODE =====
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            if (newTheme === 'dark') {
+                html.setAttribute('data-theme', 'dark');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                html.removeAttribute('data-theme');
+                localStorage.setItem('theme', 'light');
+            }
+        }
+        
+        // Load saved theme preference
+        const savedTheme = localStorage.getItem('theme');
+        if (savedTheme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+
+        // ===== EXPORT DASHBOARD SENSOR READINGS =====
+        async function exportReadingsData(format) {
+            const token = localStorage.getItem('krishi_token');
+            const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+            const fieldId = getActiveFieldId();
+            
+            try {
+                showToast('⏳ Fetching sensor records for export...');
+                const response = await fetch(`${API_BASE}/api/fields/${fieldId}/readings?limit=200`, { headers });
+                if (!response.ok) throw new Error('Failed to fetch data');
+                const data = await response.json();
+                
+                if (!data || data.length === 0) {
+                    showToast('⚠️ No sensor readings to export');
+                    return;
+                }
+                
+                if (format === 'csv') {
+                    const headersList = ['ID', 'Timestamp', 'Moisture (%)', 'Temperature (°C)', 'Humidity (%)', 'Turbidity (NTU)', 'Flow Rate (LPM)', 'Total Volume (L)', 'Device'];
+                    const rows = data.map(item => [
+                        item.id,
+                        item.timestamp,
+                        item.moisture != null ? item.moisture : '',
+                        item.temperature != null ? item.temperature : '',
+                        item.humidity != null ? item.humidity : '',
+                        item.turbidity_ntu != null ? item.turbidity_ntu : '',
+                        item.flow_rate_lpm != null ? item.flow_rate_lpm : '',
+                        item.total_volume_L != null ? item.total_volume_L : '',
+                        item.device_id || ''
+                    ]);
+                    
+                    const csvContent = [headersList, ...rows]
+                        .map(row => row.map(cell => `"${cell}"`).join(','))
+                        .join('\n');
+                    
+                    downloadDashboardFile(csvContent, `soil_sensor_readings_${new Date().toISOString().split('T')[0]}.csv`, 'text/csv');
+                    showToast('✅ Sensor readings exported to CSV!');
+                } else if (format === 'json') {
+                    const exportObj = {
+                        exported_at: new Date().toISOString(),
+                        field_id: fieldId,
+                        record_count: data.length,
+                        readings: data
+                    };
+                    downloadDashboardFile(JSON.stringify(exportObj, null, 2), `soil_sensor_readings_${new Date().toISOString().split('T')[0]}.json`, 'application/json');
+                    showToast('✅ Sensor readings exported to JSON!');
+                }
+            } catch (err) {
+                console.error('Export error:', err);
+                showToast('❌ Export failed: ' + err.message);
+            }
+        }
+
+        function downloadDashboardFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
         // ===== 1. TOAST =====
         function showToast(message) {
             const toast = document.getElementById('notificationToast');
@@ -2091,9 +2295,81 @@
         }
         liveChart.update();
 
-        // ===== 16. START UPDATES =====
+        // ===== 16. START UPDATES (WebSocket + HTTP Fallback) =====
         updateSensorData();
-        setInterval(updateSensorData, 2000);
+        setInterval(updateSensorData, 4000);
+
+        (function initDashboardWs() {
+            const base = typeof API_BASE !== 'undefined' ? API_BASE : (window.location.origin.includes(':8000') ? window.location.origin : 'http://localhost:8000');
+            const fid = typeof currentFieldId === 'function' ? currentFieldId() : 1;
+            const tok = typeof getToken === 'function' ? getToken() : '';
+            if (tok) {
+                try {
+                    const ws = new WebSocket(`${base.replace(/^http/, 'ws')}/api/ws/fields/${fid}/live?token=${encodeURIComponent(tok)}`);
+                    ws.onopen = () => {
+                        const lbl = document.getElementById('liveModeLabel');
+                        if (lbl) lbl.textContent = 'WS Live';
+                    };
+                    ws.onmessage = (evt) => {
+                        try {
+                            const msg = JSON.parse(evt.data);
+                            if (msg.type === 'telemetry' && msg.moisture != null) {
+                                updateLiveChart(msg.moisture, msg.temperature || 26, msg.humidity || 55, 0);
+                            }
+                        } catch (e) {}
+                    };
+                } catch (e) {}
+            }
+
+            // Load 7-day weather forecast
+            fetch(`${base}/api/fields/${fid}/weather`)
+                .then(r => r.ok ? r.json() : null)
+                .then(data => {
+                    if (!data || !Array.isArray(data.forecast)) return;
+                    const banner = document.getElementById('irrigationAdviceBanner');
+                    if (banner && data.irrigation_recommendation) {
+                        banner.textContent = data.irrigation_recommendation;
+                    }
+                    const grid = document.getElementById('weatherCardsGrid');
+                    if (grid) {
+                        grid.innerHTML = data.forecast.map(d => `
+                            <div style="background:var(--card-bg,#fff);border:1px solid var(--border-color,#e8ecf0);border-radius:14px;padding:14px;text-align:center;">
+                                <div style="font-size:12px;font-weight:700;color:var(--text-muted,#888);">${d.date}</div>
+                                <div style="font-size:18px;font-weight:800;margin:6px 0;">${d.temp_max != null ? d.temp_max + '°' : '—'} / ${d.temp_min != null ? d.temp_min + '°' : '—'}</div>
+                                <div style="font-size:12px;color:#0288D1;font-weight:600;">💧 ${d.precipitation_mm != null ? d.precipitation_mm + ' mm' : '0 mm'}</div>
+                                <div style="font-size:11px;color:var(--text-secondary,#555);margin-top:4px;">${d.weather_label || ''}</div>
+                            </div>
+                        `).join('');
+                    }
+                })
+                .catch(() => {});
+        })();
+
+        // Wire i18n language switcher & PWA install prompt
+        const origChangeLanguage = typeof changeLanguage === 'function' ? changeLanguage : null;
+        window.changeLanguage = function(lang) {
+            if (window.i18n) window.i18n.translatePage(lang);
+            if (origChangeLanguage) { try { origChangeLanguage(lang); } catch (e) {} }
+        };
+
+        let deferredPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            const btn = document.getElementById('installAppBtn');
+            if (btn) {
+                btn.style.display = 'inline-flex';
+                btn.onclick = async () => {
+                    deferredPrompt.prompt();
+                    await deferredPrompt.userChoice;
+                    deferredPrompt = null;
+                    btn.style.display = 'none';
+                };
+            }
+        });
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').catch(() => {});
+        }
 
         // ===== 17. SMOOTH SCROLL =====
         document.querySelectorAll('a[href^="#"]').forEach(anchor => {
@@ -2116,8 +2392,7 @@
         console.log('%c📊 Each parameter shows why it\'s critical for crop production.', 'font-size:13px;color:#F57C00;');
         console.log('%c✅ Good vs Bad effects for better understanding.', 'font-size:13px;color:#0288D1;');
     </script>
-</body>
-</html>
-
     <!-- Voice Assistant Widget -->
     <script src="js/voice-assistant-widget.js"></script>
+</body>
+</html>

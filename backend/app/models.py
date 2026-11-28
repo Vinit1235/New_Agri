@@ -68,6 +68,9 @@ class Field(Base):
     satellite_observations: Mapped[List["SatelliteObservation"]] = relationship(
         "SatelliteObservation", back_populates="field", cascade="all, delete-orphan"
     )
+    tasks: Mapped[List["FieldTask"]] = relationship(
+        "FieldTask", back_populates="field", cascade="all, delete-orphan"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -171,6 +174,25 @@ class SatelliteObservation(Base):
         ForeignKey("fields.id", ondelete="CASCADE"), index=True
     )
     field: Mapped["Field"] = relationship("Field", back_populates="satellite_observations")
+
+
+# ---------------------------------------------------------------------------
+# Field task / activity calendar
+# ---------------------------------------------------------------------------
+class FieldTask(Base):
+    __tablename__ = "field_tasks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    due_date: Mapped[Optional[date]] = mapped_column(Date, index=True, nullable=True)
+    done: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    field_id: Mapped[int] = mapped_column(
+        ForeignKey("fields.id", ondelete="CASCADE"), index=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+
+    field: Mapped["Field"] = relationship("Field", back_populates="tasks")
 
 
 # Composite index used heavily for "latest reading for field" queries

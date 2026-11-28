@@ -7,7 +7,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <script src="js/config.js"></script></script>
+    <script src="js/config.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         html { scroll-behavior: smooth; }
@@ -853,7 +853,7 @@
             <p>Start using AI yield prediction to plan better and maximize your profits.</p>
             <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;">
                 <a href="signup.html" class="btn btn-primary"><i class="fas fa-rocket"></i> Start Free Trial</a>
-                <a href="contact.html" class="btn" style="background:rgba(255,255,255,0.12);color:white;border:2px solid rgba(255,255,255,0.2);">Contact Sales</a>
+                <a href="dashboard.html#faq" class="btn" style="background:rgba(255,255,255,0.12);color:white;border:2px solid rgba(255,255,255,0.2);">Contact Sales</a>
             </div>
         </div>
     </section>
@@ -874,9 +874,9 @@
                 </div>
                 <div class="footer-links">
                     <h4>Company</h4>
-                    <a href="about.html">About Us</a>
-                    <a href="blog.html">Blog</a>
-                    <a href="contact.html">Contact</a>
+                    <a href="dashboard.html#soil-parameters">About Us</a>
+                    <a href="dashboard.html#crop-production">Blog</a>
+                    <a href="dashboard.html#faq">Contact</a>
                 </div>
                 <div class="footer-links">
                     <h4>Legal</h4>
@@ -947,7 +947,7 @@
             return Math.round((Math.random() * (max - min) + min) * 10) / 10;
         }
 
-        let currentFieldId = currentFieldId || 1;
+        let activeFieldId = typeof currentFieldId === 'function' ? currentFieldId() : 1;
 
         function updateData() {
             const token = getToken();
@@ -956,7 +956,7 @@
                 return;
             }
 
-            fetch(`${API_BASE}/api/fields/${currentFieldId}/readings/latest`, {
+            fetch(`${API_BASE}/api/fields/${activeFieldId}/readings/latest`, {
                 headers: authHeaders()
             })
             .then(r => r.json())
@@ -1146,7 +1146,24 @@
         });
 
         // ===== 7. INITIALIZE =====
+        async function fetchMlYieldPrediction() {
+            try {
+                const base = typeof API_BASE !== 'undefined' ? API_BASE : 'http://localhost:8000';
+                const fid = typeof currentFieldId === 'function' ? currentFieldId() : 1;
+                const resp = await fetch(`${base}/api/fields/${fid}/yield-prediction`);
+                if (!resp.ok) return;
+                const data = await resp.json();
+                if (data && data.predicted_yield_t_ha != null) {
+                    const badge = document.getElementById('mlYieldBanner');
+                    if (badge) {
+                        badge.textContent = `ML Predicted Yield (${data.crop_type}): ${data.predicted_yield_t_ha} t/ha (95% CI: ${data.confidence_interval_t_ha[0]}–${data.confidence_interval_t_ha[1]} t/ha)`;
+                    }
+                }
+            } catch (e) {}
+        }
+
         updateData();
+        fetchMlYieldPrediction();
         setInterval(updateData, 3000);
 
         // ===== 8. CONSOLE =====
@@ -1155,7 +1172,8 @@
         console.log('%c🌾 Real-time sensor data with detailed analysis', 'font-size:13px;color:#0288D1;');
         console.log('%c💡 AI-powered yield prediction with 92% accuracy', 'font-size:13px;color:#F57C00;');
     </script>
-</body>
-</html>
+    <div id="mlYieldBanner" style="position:fixed;bottom:16px;left:16px;background:rgba(106,27,154,0.92);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;z-index:90;box-shadow:0 4px 16px rgba(0,0,0,0.2);">Loading ML yield model...</div>
     <!-- Voice Assistant Widget -->
     <script src="js/voice-assistant-widget.js"></script>
+</body>
+</html>

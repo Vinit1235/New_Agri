@@ -49,10 +49,10 @@ def list_satellite(
     db: Session = Depends(get_db),
     limit: int = Query(default=90, ge=1, le=730),
 ):
-    _owned_field(field_id, user, db)
+    field = _owned_field(field_id, user, db)
     obs = (
         db.query(models.SatelliteObservation)
-        .filter(models.SatelliteObservation.field_id == field_id)
+        .filter(models.SatelliteObservation.field_id == field.id)
         .order_by(models.SatelliteObservation.date.desc())
         .limit(limit)
         .all()
@@ -72,13 +72,13 @@ def current_health(
     field = _owned_field(field_id, user, db)
     obs = (
         db.query(models.SatelliteObservation)
-        .filter(models.SatelliteObservation.field_id == field_id)
+        .filter(models.SatelliteObservation.field_id == field.id)
         .order_by(models.SatelliteObservation.date.desc())
         .first()
     )
     reading = (
         db.query(models.SensorReading)
-        .filter(models.SensorReading.field_id == field_id)
+        .filter(models.SensorReading.field_id == field.id)
         .order_by(models.SensorReading.timestamp.desc())
         .first()
     )
@@ -128,19 +128,38 @@ def health_trend(
     db: Session = Depends(get_db),
     days: int = Query(default=90, ge=1, le=730),
 ):
-    _owned_field(field_id, user, db)
+    field = _owned_field(field_id, user, db)
     since = date.today() - timedelta(days=days)
     obs = (
         db.query(models.SatelliteObservation)
         .filter(
-            models.SatelliteObservation.field_id == field_id,
+            models.SatelliteObservation.field_id == field.id,
             models.SatelliteObservation.date >= since,
         )
         .order_by(models.SatelliteObservation.date.asc())
         .all()
     )
+    if not obs:
+        # Handle historical scene dates (e.g. 2024 Sentinel scenes when system clock is 2026)
+        latest = (
+            db.query(models.SatelliteObservation)
+            .filter(models.SatelliteObservation.field_id == field.id)
+            .order_by(models.SatelliteObservation.date.desc())
+            .first()
+        )
+        if latest:
+            hist_since = latest.date - timedelta(days=days)
+            obs = (
+                db.query(models.SatelliteObservation)
+                .filter(
+                    models.SatelliteObservation.field_id == field.id,
+                    models.SatelliteObservation.date >= hist_since,
+                )
+                .order_by(models.SatelliteObservation.date.asc())
+                .all()
+            )
     return schemas.HealthTrendOut(
-        field_id=field_id,
+        field_id=field.id,
         points=[
             schemas.HealthTrendPoint(
                 date=o.date, ndvi=o.ndvi, ndwi=o.ndwi, health_status=o.health_status,
@@ -151,7 +170,7 @@ def health_trend(
 
 
 from fastapi.responses import Response
-from ..services.sentinel import fetch_satellite_raster, _polygon_to_bbox
+from ..services.sentinel import fetch_satellite_raster
 
 
 # ---------------------------------------------------------------------------
@@ -164,9 +183,12 @@ def get_satellite_raster(
     user: Optional[models.User] = Depends(get_current_user_optional),
     db: Session = Depends(get_db),
 ):
+    layer = layer_type.lower()
+    if layer not in ("ndvi", "ndwi"):
+        raise HTTPException(status_code=400, detail="layer_type must be 'ndvi' or 'ndwi'")
     field = _owned_field(field_id, user, db)
     try:
-        png_bytes = fetch_satellite_raster(field, layer_type=layer_type)
+        png_bytes = fetch_satellite_raster(field, layer_type=layer)
         return Response(content=png_bytes, media_type="image/png")
     except Exception as err:
         logger.exception("Satellite raster error: %s", err)

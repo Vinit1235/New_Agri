@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2E7D32" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Watershed, Farm Ponds &amp; Wells — Krishi Smart Farming</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/config.js"></script>
+  <script>
+    if (typeof API_BASE === 'undefined') {
+      window.API_BASE = window.location.origin.includes(':8000') ? window.location.origin : 'http://localhost:8000';
+    }
+  </script>
+  <script src="js/mobile-nav.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --surface: #ffffff;
+      --text: #1a1a2e;
+      --muted: #5a6672;
+      --border: rgba(0,0,0,0.08);
+      --primary: #2E7D32;
+      --accent: #0288D1;
+    }
+    [data-theme="dark"] {
+      --bg: #0a0a12;
+      --surface: #131420;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: rgba(255,255,255,0.1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+    header {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 14px 28px; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 50;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: var(--primary); text-decoration: none; }
+    .nav-links { display: flex; gap: 18px; list-style: none; align-items: center; flex-wrap: wrap; }
+    .nav-links a { text-decoration: none; color: var(--muted); font-size: 14px; font-weight: 600; }
+    .nav-links a.active, .nav-links a:hover { color: var(--primary); }
+    .theme-toggle { border: 1px solid var(--border); background: transparent; color: var(--text); border-radius: 10px; padding: 6px 10px; cursor: pointer; }
+    main { max-width: 1200px; margin: 26px auto; padding: 0 20px; display: flex; flex-direction: column; gap: 22px; }
+    .hero-bar { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+    .hero-bar h1 { font-size: 26px; font-weight: 800; }
+    .hero-bar p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .grid-2 { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 20px; }
+    .card h2 { font-size: 17px; font-weight: 800; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+    .metric { background: rgba(2,136,209,0.08); border-radius: 12px; padding: 12px; }
+    [data-theme="dark"] .metric { background: rgba(255,255,255,0.05); }
+    .metric .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .metric .val { font-size: 19px; font-weight: 800; margin-top: 4px; }
+    .advisory {
+      margin-top: 14px; padding: 12px 14px; border-radius: 12px;
+      background: rgba(245,124,0,0.1); border-left: 4px solid #F57C00;
+      font-size: 13px; line-height: 1.5;
+    }
+    #watershedMap { width: 100%; height: 340px; border-radius: 14px; border: 1px solid var(--border); }
+    .drop-zone {
+      border: 2px dashed var(--accent); border-radius: 14px; padding: 26px 16px;
+      text-align: center; cursor: pointer; margin-bottom: 12px;
+    }
+    .feature-pill {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: #0288D1; color: #fff; margin-right: 6px;
+    }
+    .feature-pill.warn { background: #F57C00; }
+    .ref-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .ref-card { border: 1px solid var(--border); border-radius: 14px; padding: 14px; font-size: 12px; line-height: 1.55; color: var(--muted); }
+    .ref-card strong { color: var(--text); display: block; margin-bottom: 4px; font-size: 13px; }
+    @media (max-width: 768px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      header { padding: 12px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="dashboard.html"><span>🌾</span><span>Krishi</span></a>
+    <ul class="nav-links">
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="crop-health.html">Crop Health</a></li>
+      <li><a href="smart-watering.html">Smart Watering</a></li>
+      <li><a href="watershed-wells.html" class="active">Watershed &amp; Wells</a></li>
+      <li><a href="fields-devices.html">Fields &amp; Devices</a></li>
+      <li><button class="theme-toggle" onclick="toggleTheme()">🌓</button></li>
+    </ul>
+  </header>
+
+  <main>
+    <div class="hero-bar">
+      <div>
+        <h1>Micro-Watershed, Dug Wells &amp; Farm Ponds</h1>
+        <p>Micro-watershed runoff &amp; drought analytics, high-resolution dug well &amp; farm pond detection, and 10m Sentinel-2 MNDWI resolution guidance.</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2><i class="fas fa-water" style="color:#0288D1;"></i> Micro-Watershed Analytics</h2>
+        <div class="metrics-grid" id="wsMetricsGrid">
+          <div class="metric"><div class="lbl">Watershed ID</div><div class="val" id="wsId">--</div></div>
+          <div class="metric"><div class="lbl">Fortnightly Runoff</div><div class="val" id="wsRunoff">-- mm</div></div>
+          <div class="metric"><div class="lbl">Annual Rainfall</div><div class="val" id="wsRain">-- mm</div></div>
+          <div class="metric"><div class="lbl">Drought Risk</div><div class="val" id="wsDrought">--</div></div>
+          <div class="metric"><div class="lbl">Census Waterbodies (5km)</div><div class="val" id="wsCensus">--</div></div>
+        </div>
+        <div class="advisory" id="roorkeeAdvisory">
+          Loading 10m Sentinel-2 MNDWI resolution advisory...
+        </div>
+      </section>
+
+      <section class="card">
+        <h2><i class="fas fa-crosshairs" style="color:#2E7D32;"></i> Field Geolocation Well &amp; Farm Pond Detector</h2>
+        <button onclick="scanGeolocationWater()" id="btnGeoScan" style="width:100%;background:#2E7D32;color:#fff;border:none;border-radius:12px;padding:12px 16px;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:12px;">
+          <i class="fas fa-satellite"></i> Scan Field Geolocation Map for Wells &amp; Ponds
+        </button>
+        <div class="drop-zone" id="pondDropZone" onclick="document.getElementById('pondFileInput').click()" style="padding:16px;">
+          <div style="font-size:13px;font-weight:600;">Or upload a custom aerial screenshot</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px;">Detects dug wells &amp; farm ponds smaller than Sentinel-2's 100 sq. m MNDWI floor</div>
+          <input type="file" id="pondFileInput" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="detectWaterFeatures(this.files[0])" />
+        </div>
+        <div id="pondResults" style="font-size:13px;line-height:1.55;color:var(--muted);">
+          Uses the same field polygon/coordinates from Crop Health to scan high-res imagery for wells and farm ponds.
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2><i class="fas fa-map-marked-alt" style="color:#2E7D32;"></i> High-Resolution Satellite &amp; Detected Water Structures Map</h2>
+      <div id="watershedMap"></div>
+    </section>
+  </main>
+
+  <script>
+    function toggleTheme() {
+      const html = document.documentElement;
+      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      try { localStorage.setItem('krishi_theme', next); } catch (e) {}
+    }
+    (function initTheme() {
+      try {
+        const saved = localStorage.getItem('krishi_theme');
+        if (saved) document.documentElement.setAttribute('data-theme', saved);
+      } catch (e) {}
+    })();
+
+    const fieldId = typeof currentFieldId === 'function' ? currentFieldId() : 1;
+    let map = null;
+    let markerGroup = null;
+
+    function initMap(lat, lon) {
+      if (!map) {
+        map = L.map('watershedMap').setView([lat, lon], 16);
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 19,
+          attribution: 'Esri World Imagery'
+        }).addTo(map);
+        markerGroup = L.layerGroup().addTo(map);
+      } else {
+        map.setView([lat, lon], 16);
+      }
+      L.marker([lat, lon]).addTo(markerGroup).bindPopup(`Field #${fieldId}`).openPopup();
+    }
+
+    async function loadWatershed() {
+      try {
+        const [wsResp, fResp] = await Promise.all([
+          fetch(`${API_BASE}/api/fields/${fieldId}/watershed`),
+          fetch(`${API_BASE}/api/fields/${fieldId}`)
+        ]);
+        const fieldData = fResp.ok ? await fResp.json() : null;
+        if (wsResp.ok) {
+          const data = await wsResp.json();
+          const ws = data.watershed || {};
+          document.getElementById('wsId').textContent = ws.micro_watershed_id || '--';
+          document.getElementById('wsRunoff').textContent = `${ws.fortnightly_runoff_mm ?? '--'} mm`;
+          document.getElementById('wsRain').textContent = `${ws.annual_rainfall_mm ?? '--'} mm`;
+          document.getElementById('wsDrought').textContent = `${ws.drought_risk || '--'} (${ws.drought_incidence_index ?? '--'})`;
+          document.getElementById('wsCensus').textContent = ws.census_waterbodies_within_5km ?? '--';
+
+          const adv = data.sentinel_resolution_advisory || {};
+          document.getElementById('roorkeeAdvisory').innerHTML =
+            `<strong>${adv.sensor || 'Sentinel-2 Resolution Advisory'}:</strong> ${adv.note || ''}`;
+
+          initMap(data.lat || 30.894, data.lon || 75.8415);
+          if (fieldData && fieldData.polygon && map) {
+            const polyLayer = L.geoJSON(fieldData.polygon, {
+              style: { color: '#2E7D32', weight: 3, fillOpacity: 0.15 }
+            }).addTo(map);
+            map.fitBounds(polyLayer.getBounds(), { padding: [24, 24] });
+          }
+        } else {
+          initMap(30.894, 75.8415);
+        }
+      } catch (e) {
+        initMap(30.894, 75.8415);
+      }
+    }
+
+    function renderDetectedFeatures(data) {
+      const box = document.getElementById('pondResults');
+      const items = (data.features || []).map(f => `
+        <div style="margin-top:8px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;">
+          <span class="feature-pill ${f.below_sentinel_100sqm_limit ? 'warn' : ''}">${f.type}</span>
+          <strong>${f.estimated_area_sqm} sq. m</strong> (${Math.round((f.confidence || 0) * 100)}% conf)
+          <div style="font-size:12px;margin-top:4px;">${f.notes || ''}</div>
+        </div>
+      `).join('');
+      box.innerHTML = `<strong>Detected (${data.source || 'scan'}):</strong> ${data.dug_wells_count} Dug Well(s), ${data.farm_ponds_count} Farm Pond(s)${items}`;
+
+      if (markerGroup && Array.isArray(data.features)) {
+        markerGroup.clearLayers();
+        data.features.forEach(f => {
+          if (f.lat != null && f.lon != null) {
+            L.circleMarker([f.lat, f.lon], { radius: 8, color: '#0288D1', fillOpacity: 0.75 })
+              .addTo(markerGroup)
+              .bindPopup(`<strong>${f.type}</strong><br/>~${f.estimated_area_sqm} sq. m<br/>${f.notes || ''}`);
+          }
+        });
+      }
+    }
+
+    async function scanGeolocationWater() {
+      const box = document.getElementById('pondResults');
+      const btn = document.getElementById('btnGeoScan');
+      if (btn) btn.disabled = true;
+      box.textContent = 'Fetching high-res satellite tile for field geolocation & scanning for wells/ponds...';
+      try {
+        const resp = await fetch(`${API_BASE}/api/fields/${fieldId}/scan-geolocation-water`, { method: 'POST' });
+        const data = await resp.json();
+        if (!resp.ok) {
+          box.textContent = data.detail || 'Geolocation scan failed.';
+          return;
+        }
+        renderDetectedFeatures(data);
+      } catch (e) {
+        box.textContent = 'Network error during geolocation scan.';
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function detectWaterFeatures(file) {
+      if (!file) return;
+      const box = document.getElementById('pondResults');
+      box.textContent = 'Running high-res dug well & farm pond detection...';
+      const form = new FormData();
+      form.append('image', file);
+      try {
+        const resp = await fetch(`${API_BASE}/api/fields/${fieldId}/detect-water-features`, {
+          method: 'POST',
+          body: form
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          box.textContent = data.detail || 'Detection failed.';
+          return;
+        }
+        renderDetectedFeatures(data);
+      } catch (e) {
+        box.textContent = 'Network error during feature detection.';
+      }
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+    loadWatershed();
+  </script>
+  <script src="js/voice-assistant-widget.js"></script>
+</body>
+</html>

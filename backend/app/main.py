@@ -22,6 +22,14 @@ from .routers import telemetry as telemetry_router
 from .routers import voice as voice_router
 from .routers import serial_monitor as serial_monitor_router
 from .routers import esp_schema as esp_schema_router
+from .routers import ws as ws_router
+from .routers import compare as compare_router
+from .routers import weather as weather_router
+from .routers import tasks as tasks_router
+from .routers import disease as disease_router
+from .routers import alerts as alerts_router
+from .routers import yield_pred as yield_pred_router
+from .routers import watershed as watershed_router
 
 settings = get_settings()
 
@@ -54,6 +62,7 @@ app.add_middleware(
 # ---------------------------------------------------------------------------
 app.include_router(server_router.router)
 app.include_router(auth_router.router)
+app.include_router(compare_router.router)
 app.include_router(fields_router.router)
 app.include_router(devices_router.router)
 app.include_router(telemetry_router.router)
@@ -63,6 +72,13 @@ app.include_router(model_router.router)
 app.include_router(voice_router.router)
 app.include_router(serial_monitor_router.router)
 app.include_router(esp_schema_router.router)
+app.include_router(ws_router.router)
+app.include_router(weather_router.router)
+app.include_router(tasks_router.router)
+app.include_router(disease_router.router)
+app.include_router(alerts_router.router)
+app.include_router(yield_pred_router.router)
+app.include_router(watershed_router.router)
 
 
 # ---------------------------------------------------------------------------

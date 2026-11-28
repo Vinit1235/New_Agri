@@ -7,7 +7,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <script src="js/config.js"></script></script>
+    <script src="js/config.js"></script>
+    <script src="js/mobile-nav.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         html { scroll-behavior: smooth; }
@@ -725,6 +726,44 @@
                         <div style="font-size:18px;font-weight:800;color:#2E7D32;" id="waterSaved">0%</div>
                     </div>
                 </div>
+
+                <!-- Digital Twin: Penman-Monteith ET0 & Soil Water Balance -->
+                <div id="digitalTwinPanel" style="margin-top:20px;background:linear-gradient(135deg,#E8F5E9,#E3F2FD);border:1px solid #90CAF9;border-radius:14px;padding:18px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+                        <div>
+                            <h4 style="margin:0;font-size:16px;font-weight:800;color:#1565C0;"><i class="fas fa-microchip"></i> Digital Twin: Penman-Monteith ET₀ &amp; Soil Water Balance</h4>
+                            <div style="font-size:12px;color:#475569;margin-top:2px;">Predicts tomorrow's root-zone moisture using weather forecast + VPD and adjusts pump runtime dynamically.</div>
+                        </div>
+                        <button onclick="runDigitalTwin()" class="btn btn-sm" style="background:#1565C0;color:white;padding:7px 14px;border-radius:8px;border:none;font-weight:600;cursor:pointer;">
+                            <i class="fas fa-sync-alt"></i> Simulate ET₀
+                        </button>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;">
+                        <div style="background:white;border-radius:10px;padding:10px;text-align:center;">
+                            <div style="font-size:11px;color:#64748b;">Reference ET₀</div>
+                            <div style="font-size:18px;font-weight:800;color:#1565C0;" id="dtEt0">-- mm/d</div>
+                        </div>
+                        <div style="background:white;border-radius:10px;padding:10px;text-align:center;">
+                            <div style="font-size:11px;color:#64748b;">Crop ETc (Kc×ET₀)</div>
+                            <div style="font-size:18px;font-weight:800;color:#2E7D32;" id="dtEtc">-- mm/d</div>
+                        </div>
+                        <div style="background:white;border-radius:10px;padding:10px;text-align:center;">
+                            <div style="font-size:11px;color:#64748b;">Dew Point</div>
+                            <div style="font-size:18px;font-weight:800;color:#0288D1;" id="dtDewPoint">-- °C</div>
+                        </div>
+                        <div style="background:white;border-radius:10px;padding:10px;text-align:center;">
+                            <div style="font-size:11px;color:#64748b;">Tomorrow Moisture</div>
+                            <div style="font-size:18px;font-weight:800;color:#7B1FA2;" id="dtTomorrowMoisture">--%</div>
+                        </div>
+                        <div style="background:white;border-radius:10px;padding:10px;text-align:center;">
+                            <div style="font-size:11px;color:#64748b;">Dynamic Pump Runtime</div>
+                            <div style="font-size:18px;font-weight:800;color:#E65100;" id="dtPumpSec">-- s</div>
+                        </div>
+                    </div>
+                    <div id="dtDecisionBanner" style="margin-top:12px;font-size:13px;font-weight:600;color:#1e293b;background:rgba(255,255,255,0.75);padding:10px 12px;border-radius:8px;">
+                        Loading Penman-Monteith water balance simulation...
+                    </div>
+                </div>
             </div>
         </div>
     </section>
@@ -973,7 +1012,7 @@
             <p>Start with a free trial and see how smart watering can transform your farm.</p>
             <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;">
                 <a href="signup.html" class="btn btn-primary"><i class="fas fa-rocket"></i> Start Free Trial</a>
-                <a href="contact.html" class="btn" style="background:rgba(255,255,255,0.12);color:white;border:2px solid rgba(255,255,255,0.2);">Contact Sales</a>
+                <a href="dashboard.html#faq" class="btn" style="background:rgba(255,255,255,0.12);color:white;border:2px solid rgba(255,255,255,0.2);">Contact Sales</a>
             </div>
         </div>
     </section>
@@ -994,9 +1033,9 @@
                 </div>
                 <div class="footer-links">
                     <h4>Company</h4>
-                    <a href="about.html">About Us</a>
-                    <a href="blog.html">Blog</a>
-                    <a href="contact.html">Contact</a>
+                    <a href="dashboard.html#soil-parameters">About Us</a>
+                    <a href="dashboard.html#crop-production">Blog</a>
+                    <a href="dashboard.html#faq">Contact</a>
                 </div>
                 <div class="footer-links">
                     <h4>Legal</h4>
@@ -1068,7 +1107,7 @@
             return Math.round((Math.random() * (max - min) + min) * 10) / 10;
         }
 
-        let currentFieldId = 1;
+        let activeFieldId = typeof currentFieldId === 'function' ? currentFieldId() : 1;
 
         function updateSensorData() {
             const rule = getActiveCropRule();
@@ -1077,7 +1116,7 @@
 
             const token = (typeof getToken === 'function') ? getToken() : localStorage.getItem('krishi_token');
             const headers = token ? { 'Authorization': `Bearer ${token}` } : { 'Content-Type': 'application/json' };
-            const fieldId = (typeof currentFieldId !== 'undefined' && currentFieldId) ? currentFieldId : 1;
+            const fieldId = (typeof activeFieldId !== 'undefined' && activeFieldId) ? activeFieldId : 1;
 
             fetch(`${API_BASE}/api/fields/${fieldId}/readings/latest`, { headers })
             .then(r => r.ok ? r.json() : null)
@@ -1634,6 +1673,7 @@
             currentActiveCrop = newCrop;
             localStorage.setItem('selected_crop', newCrop);
             syncCropUI();
+            runDigitalTwin();
             showToast(`🌱 Switched AI Crop to ${newCrop}. Modified ESP32 thresholds over Wi-Fi.`);
 
             // Dispatch crop change over Wi-Fi to ESP32 directly if IP is known
@@ -1642,23 +1682,41 @@
                 .then(() => console.log('Crop dispatched directly to ESP32 over Wi-Fi:', espIp))
                 .catch(e => console.log('ESP32 direct Wi-Fi dispatch notice:', e));
 
-            
-            // Sync with backend API
+            // Sync with backend API (works with or without token)
             const token = localStorage.getItem('krishi_token');
-            if (token) {
-                fetch(`${API_BASE}/api/fields`, { headers: { 'Authorization': `Bearer ${token}` } })
-                    .then(r => r.ok ? r.json() : [])
-                    .then(fields => {
-                        if (fields && fields.length > 0) {
-                            fetch(`${API_BASE}/api/fields/${fields[0].id}`, {
-                                method: 'PUT',
-                                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                                body: JSON.stringify({ name: fields[0].name, crop_type: newCrop })
-                            });
-                        }
-                    }).catch(e => console.log('Crop sync error:', e));
-            }
+            const headers = token
+                ? { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }
+                : { 'Content-Type': 'application/json' };
+            fetch(`${API_BASE}/api/fields`, { headers })
+                .then(r => r.ok ? r.json() : [])
+                .then(fields => {
+                    if (fields && fields.length > 0) {
+                        const fid = activeFieldId || fields[0].id;
+                        fetch(`${API_BASE}/api/fields/${fid}`, {
+                            method: 'PUT',
+                            headers,
+                            body: JSON.stringify({ crop_type: newCrop })
+                        });
+                    }
+                }).catch(e => console.log('Crop sync error:', e));
             updateSensorData();
+        }
+
+        async function runDigitalTwin() {
+            const fid = activeFieldId || 1;
+            const crop = localStorage.getItem('selected_crop') || currentActiveCrop || 'Wheat';
+            try {
+                const resp = await fetch(`${API_BASE}/api/model/water-balance/${fid}?crop=${encodeURIComponent(crop)}`);
+                if (!resp.ok) return;
+                const d = await resp.json();
+                const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+                setTxt('dtEt0', `${d.et0_mm_day} mm/d`);
+                setTxt('dtEtc', `${d.etc_mm_day} mm/d`);
+                setTxt('dtDewPoint', `${d.dew_point_c} °C`);
+                setTxt('dtTomorrowMoisture', `${d.predicted_tomorrow_moisture_pct}% (Rain: ${d.rain_forecast_mm}mm)`);
+                setTxt('dtPumpSec', `${d.recommended_pump_sec} s`);
+                setTxt('dtDecisionBanner', `${d.irrigation_needed ? '💧' : '✅'} ${d.reason}`);
+            } catch (e) {}
         }
 
         function triggerEsp32Pump(start) {
@@ -1729,10 +1787,54 @@
         // Hook initial sync on page load
         window.addEventListener('DOMContentLoaded', () => {
             syncCropUI();
+            runDigitalTwin();
         });
 
+        function toggleManualInput() {
+            const panel = document.getElementById('manualInputPanel');
+            if (panel) {
+                panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+            }
+        }
+
+        function applyManualInput() {
+            const m = parseFloat(document.getElementById('manualMoisture')?.value);
+            const t = parseFloat(document.getElementById('manualTemp')?.value);
+            const h = parseFloat(document.getElementById('manualHumidity')?.value);
+            const turb = parseFloat(document.getElementById('manualTurbidity')?.value);
+            if (!Number.isNaN(m) && document.getElementById('moistureValue')) {
+                document.getElementById('moistureValue').textContent = m.toFixed(1) + '%';
+            }
+            if (!Number.isNaN(t) && document.getElementById('tempValue')) {
+                document.getElementById('tempValue').textContent = t.toFixed(1) + '°C';
+            }
+            if (!Number.isNaN(h) && document.getElementById('humidityValue')) {
+                document.getElementById('humidityValue').textContent = h.toFixed(1) + '%';
+            }
+            if (!Number.isNaN(turb) && document.getElementById('turbValue')) {
+                document.getElementById('turbValue').textContent = turb.toFixed(1);
+            }
+            if (typeof updateAnalysis === 'function') {
+                updateAnalysis(
+                    Number.isNaN(m) ? 45 : m,
+                    Number.isNaN(t) ? 28 : t,
+                    6.8,
+                    1.2
+                );
+            }
+            if (typeof showToast === 'function') showToast('✅ Manual sensor values applied!');
+        }
+
+        function clearManualInput() {
+            ['manualMoisture', 'manualTemp', 'manualHumidity', 'manualTurbidity'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            if (typeof showToast === 'function') showToast('🔄 Manual inputs cleared.');
+        }
+
     </script>
-</body>
-</html>
     <!-- Voice Assistant Widget -->
     <script src="js/voice-assistant-widget.js"></script>
+</body>
+</html>

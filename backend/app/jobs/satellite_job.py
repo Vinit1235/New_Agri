@@ -54,7 +54,6 @@ def refresh_field_satellite(db: Session, field: models.Field) -> Optional[models
         cloud_pct=indices.cloud_pct,
         prev_ndvi=prev.ndvi if prev else None,
         latest_moisture=latest_reading.moisture if latest_reading else None,
-        latest_ec=latest_reading.ec if latest_reading else None,
     )
 
     obs = models.SatelliteObservation(
@@ -75,6 +74,13 @@ def refresh_field_satellite(db: Session, field: models.Field) -> Optional[models
     db.refresh(obs)
     logger.info("Satellite refresh: field=%s ndvi=%.2f ndwi=%.2f -> %s",
                 field.id, indices.ndvi or -1, indices.ndwi or -1, verdict.status)
+    if verdict.status == "high_stress":
+        try:
+            from ..services.alerts import send_high_stress_alerts
+
+            send_high_stress_alerts(field.name, field.id, verdict.reason)
+        except Exception:  # noqa: BLE001
+            logger.exception("Alert dispatch failed for field %s", field.id)
     return obs
 
 

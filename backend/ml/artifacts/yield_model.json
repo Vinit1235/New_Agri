@@ -1,0 +1,18 @@
+{
+  "model_type": "linear_regression",
+  "features": [
+    "ndvi",
+    "ndwi",
+    "moisture",
+    "temperature"
+  ],
+  "intercept": 0.70186,
+  "coefficients": {
+    "ndvi": 6.562845,
+    "ndwi": -1.235395,
+    "moisture": 0.024125,
+    "temperature": -0.034369
+  },
+  "rmse_t_ha": 0.0401,
+  "n_samples": 10
+}
