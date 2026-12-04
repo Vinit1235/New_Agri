@@ -480,12 +480,12 @@
         <div class="container">
             <div class="hero-content">
                 <div class="hero-badges">
-                    <span><i class="fas fa-brain"></i> AI Powered</span>
-                    <span><i class="fas fa-check-circle" style="color:#CE93D8;"></i> 92% Accuracy</span>
-                    <span><i class="fas fa-check-circle" style="color:#CE93D8;"></i> Real-time Analysis</span>
+                    <span><i class="fas fa-brain"></i> Ridge OLS Model</span>
+                    <span><i class="fas fa-check-circle" style="color:#CE93D8;"></i> RMSE 0.0401 t/ha (Baseline)</span>
+                    <span><i class="fas fa-check-circle" style="color:#CE93D8;"></i> Real-time Telemetry</span>
                 </div>
                 <h1>AI <span class="highlight">Yield Prediction</span></h1>
-                <p>Know your harvest before it happens. AI-powered predictions with over 90% accuracy to help you plan better.</p>
+                <p>Estimate expected harvest yield (tonnes/ha) by combining Copernicus Sentinel-2 NDVI/NDWI with live soil moisture and temperature.</p>
                 <div style="display:flex;gap:12px;flex-wrap:wrap;">
                     <a href="#prediction-dashboard" class="btn btn-primary"><i class="fas fa-chart-line"></i> View Prediction</a>
                     <a href="#recommendations" class="btn btn-outline" style="color:white;border-color:rgba(255,255,255,0.4);">Get Recommendations</a>
@@ -819,7 +819,7 @@
                         <span>How accurate is the yield prediction?</span>
                         <span class="icon"><i class="fas fa-chevron-down"></i></span>
                     </div>
-                    <div class="faq-answer">Our AI models achieve over 90% accuracy in predicting yields. The accuracy improves as more data is collected from your farm. Factors like weather, soil conditions, and crop health are all considered.</div>
+                    <div class="faq-answer">Our Ridge-regularized OLS linear regression model achieves a baseline RMSE of 0.0401 t/ha on 10 calibrated NDVI, NDWI, soil moisture, and temperature profiles. Accuracy improves further as seasonal ground-truth harvest records from your field are added.</div>
                 </div>
                 <div class="faq-item">
                     <div class="faq-question" onclick="toggleFAQ(this)">
@@ -1170,7 +1170,7 @@
         console.log('%c🧠 Krishi - AI Yield Prediction', 'font-size:22px;font-weight:900;color:#6A1B9A;');
         console.log('%c📊 Enhanced dashboard with 4 charts', 'font-size:13px;color:#4CAF50;');
         console.log('%c🌾 Real-time sensor data with detailed analysis', 'font-size:13px;color:#0288D1;');
-        console.log('%c💡 AI-powered yield prediction with 92% accuracy', 'font-size:13px;color:#F57C00;');
+        console.log('%c💡 Ridge OLS Yield Model loaded (baseline RMSE: 0.0401 t/ha)', 'font-size:13px;color:#F57C00;');
     </script>
     <div id="mlYieldBanner" style="position:fixed;bottom:16px;left:16px;background:rgba(106,27,154,0.92);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;z-index:90;box-shadow:0 4px 16px rgba(0,0,0,0.2);">Loading ML yield model...</div>
     <!-- Voice Assistant Widget -->

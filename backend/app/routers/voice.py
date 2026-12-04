@@ -1,6 +1,6 @@
 """/api/voice — Gemini-powered voice assistant for farmers.
 
-Handles voice queries in Hindi, Marathi, and English.
+Handles voice queries in Hindi, Marathi, Tamil, and English.
 Responds with soil context-aware answers using live farm data.
 Includes rate limiting and automatic failover to backup API key.
 """
@@ -38,6 +38,7 @@ class ChatRequest(BaseModel):
     humidity: Optional[float] = None
     temperature: Optional[float] = None
     last_action: Optional[str] = None
+    language: Optional[str] = None
     
     @field_validator("text")
     @classmethod
@@ -272,8 +273,8 @@ async def voice_chat(
     prompt = f"""You are SoilEdge, an intelligent farm voice assistant helping Indian farmers.
 
 **LANGUAGE RULES:**
-- Detect user's language (Hindi, Marathi, or English) from their question
-- Reply in the SAME language they used
+- Detect user's language (Hindi, Marathi, Tamil, or English) from their question{f" (preferred voice locale: {request.language})" if request.language else ""}
+- Reply in the SAME language they used (using Tamil script for Tamil, Devanagari for Hindi/Marathi, Latin for English)
 - Keep answers SHORT and PRACTICAL (2-3 sentences max)
 - Use simple farming terms farmers understand
 
@@ -327,7 +328,19 @@ Keep your answer SHORT - maximum 2-3 sentences or 50 words."""
         error_msg = str(e)
         
         # Fallback response if Gemini fails
-        if "hindi" in request.text.lower() or any(ord(c) > 2304 for c in request.text):
+        is_tamil = (
+            (request.language and request.language.lower().startswith("ta"))
+            or "tamil" in request.text.lower()
+            or any(0x0B80 <= ord(c) <= 0x0BFF for c in request.text)
+        )
+        is_marathi = request.language and request.language.lower().startswith("mr")
+        is_devanagari = any(0x0900 <= ord(c) <= 0x097F for c in request.text)
+
+        if is_tamil:
+            fallback = f"மன்னிக்கவும், இப்போது தொழில்நுட்பக் கோளாறு உள்ளது. உங்கள் மண் ஈரப்பதம் {context.get('moisture', 0)}% மற்றும் வெப்பநிலை {context.get('temperature', 0)}°C ஆகும்."
+        elif is_marathi:
+            fallback = f"क्षमस्व, सध्या तांत्रिक अडचण आहे. तुमच्या मातीतील ओलावा {context.get('moisture', 0)}% आणि तापमान {context.get('temperature', 0)}°C आहे."
+        elif "hindi" in request.text.lower() or is_devanagari:
             # Hindi detected
             fallback = f"माफ़ करें, मैं अभी आपकी मदद नहीं कर सकता। तकनीकी समस्या है। आपकी मिट्टी की नमी {context.get('moisture', 0)}% है और तापमान {context.get('temperature', 0)}°C है।"
         else:

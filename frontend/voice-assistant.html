@@ -326,10 +326,11 @@
     <div class="container">
         <div class="header">
             <h1>🎤 Voice Assistant</h1>
-            <p class="subtitle">Ask me anything about your farm in Hindi, Marathi, or English</p>
+            <p class="subtitle">Ask me anything about your farm in Hindi, Marathi, Tamil, or English</p>
             <div class="language-badges">
                 <span class="language-badge">हिंदी Hindi</span>
                 <span class="language-badge">मराठी Marathi</span>
+                <span class="language-badge">தமிழ் Tamil</span>
                 <span class="language-badge">English</span>
             </div>
         </div>
@@ -372,6 +373,7 @@
             <select id="languageSelect">
                 <option value="hi-IN">हिंदी Hindi</option>
                 <option value="mr-IN">मराठी Marathi</option>
+                <option value="ta-IN">தமிழ் Tamil</option>
                 <option value="en-IN">English (India)</option>
             </select>
         </div>
@@ -385,6 +387,7 @@
             <ul>
                 <li><i class="fas fa-circle"></i> "मेरी मिट्टी की नमी कितनी है?" (What is my soil moisture?)</li>
                 <li><i class="fas fa-circle"></i> "EC किती आहे?" (What is the EC? - Marathi)</li>
+                <li><i class="fas fa-circle"></i> "என் மண்ணின் ஈரப்பதம் எவ்வளவு?" (What is my soil moisture? - Tamil)</li>
                 <li><i class="fas fa-circle"></i> "Why is fertilizer blocked?"</li>
                 <li><i class="fas fa-circle"></i> "क्या मुझे पानी देना चाहिए?" (Should I water?)</li>
             </ul>
@@ -425,6 +428,13 @@
             recognition.interimResults = false;
             recognition.maxAlternatives = 1;
             
+            // Sync initial voice language with saved UI language if set
+            const langMap = { hi: 'hi-IN', mr: 'mr-IN', ta: 'ta-IN', en: 'en-IN' };
+            const savedUiLang = localStorage.getItem('krishi_lang');
+            if (savedUiLang && langMap[savedUiLang]) {
+                languageSelect.value = langMap[savedUiLang];
+            }
+
             // Set initial language
             recognition.lang = languageSelect.value;
             
@@ -546,6 +556,7 @@
                 const requestBody = {
                     text: text,
                     field_id: parseInt(localStorage.getItem('current_field_id') || (typeof currentFieldId === 'function' ? currentFieldId() : 1)) || null,
+                    language: languageSelect.value,
                     // Use real latest telemetry if available
                     moisture: latestMoisture || 28.5,
                     temperature: latestTemp || 28.0,

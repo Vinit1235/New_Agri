@@ -185,7 +185,9 @@
         .hero {
             min-height: 100vh;
             display: flex; align-items: center;
-            background: linear-gradient(160deg, #0a1a0a 0%, #1a3a1a 40%, #2E7D32 100%);
+            background:
+                linear-gradient(120deg, rgba(10, 26, 10, 0.90) 0%, rgba(20, 48, 22, 0.78) 55%, rgba(16, 42, 18, 0.65) 100%),
+                url('hero-farm-bg.jpg') center/cover no-repeat;
             padding: 100px 0 60px;
             position: relative; overflow: hidden;
         }
@@ -794,11 +796,14 @@
                     <a href="#feature-details" class="btn btn-white btn-lg"><i class="fas fa-cogs"></i> Smart Features</a>
                 </div>
                 <div class="hero-stats">
-                    <div class="hero-stat"><span class="number" id="heroCounter1">0</span><span class="label">Fields Monitored</span></div>
-                    <div class="hero-stat"><span class="number" id="heroCounter2">0</span><span class="label">% Uptime</span></div>
-                    <div class="hero-stat"><span class="number" id="heroCounter3">0</span><span class="label">% Water Savings</span></div>
-                    <div class="hero-stat"><span class="number" id="heroCounter4">0</span><span class="label">M Tonnes Production</span></div>
+                    <div class="hero-stat"><span class="number" id="heroCounter1">90.4%</span><span class="label">India Agri Freshwater (FAO)</span></div>
+                    <div class="hero-stat"><span class="number" id="heroCounter2">10.7%</span><span class="label">Salt-Affected Land (FAO '24)</span></div>
+                    <div class="hero-stat"><span class="number" id="heroCounter3">5 Days</span><span class="label">Sentinel-2 Revisit (ESA)</span></div>
+                    <div class="hero-stat"><span class="number" id="heroCounter4">4 Langs</span><span class="label">EN · HI · MR · TA Voice</span></div>
                 </div>
+                <p style="font-size:12px;color:rgba(255,255,255,0.62);margin-top:10px;margin-bottom:0;line-height:1.4;">
+                    Sources: FAO AQUASTAT · FAO <em>Global Status of Salt-Affected Soils</em> (2024) · ESA Copernicus Sentinel-2
+                </p>
             </div>
             <div class="hero-image">
                 <div class="hero-image-wrapper">
@@ -810,6 +815,34 @@
                         <div class="badge-text">Live Analytics <small>Real-time data</small></div>
                     </div>
                 </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== CLOSED-LOOP ARCHITECTURE STRIP ===== -->
+    <section style="background:#0f2412;border-top:1px solid rgba(129,199,132,0.18);border-bottom:1px solid rgba(129,199,132,0.18);padding:18px 0;">
+        <div class="container">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;">
+                <a href="esp32-monitor.html" style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);border-radius:10px;padding:10px 14px;color:#fff;">
+                    <span style="font-size:20px;">🔌</span>
+                    <div><div style="font-size:12px;font-weight:700;color:#81C784;">1. ESP32 Edge Node</div><div style="font-size:11px;color:rgba(255,255,255,0.72);">Offline hysteresis &amp; USB SSE</div></div>
+                </a>
+                <a href="smart-watering.html" style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);border-radius:10px;padding:10px 14px;color:#fff;">
+                    <span style="font-size:20px;">💧</span>
+                    <div><div style="font-size:12px;font-weight:700;color:#81C784;">2. FAO-56 ET₀ Twin</div><div style="font-size:11px;color:rgba(255,255,255,0.72);">Rain-aware water balance</div></div>
+                </a>
+                <a href="crop-health.html" style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);border-radius:10px;padding:10px 14px;color:#fff;">
+                    <span style="font-size:20px;">🛰️</span>
+                    <div><div style="font-size:12px;font-weight:700;color:#81C784;">3. Sentinel-2 Health</div><div style="font-size:11px;color:rgba(255,255,255,0.72);">5-day NDVI / NDWI &amp; Disease AI</div></div>
+                </a>
+                <a href="watershed-wells.html" style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);border-radius:10px;padding:10px 14px;color:#fff;">
+                    <span style="font-size:20px;">🗺️</span>
+                    <div><div style="font-size:12px;font-weight:700;color:#81C784;">4. Watershed &amp; Wells</div><div style="font-size:11px;color:rgba(255,255,255,0.72);">&lt;100 m² well &amp; pond vision</div></div>
+                </a>
+                <a href="voice-assistant.html" style="display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);border-radius:10px;padding:10px 14px;color:#fff;">
+                    <span style="font-size:20px;">🎙️</span>
+                    <div><div style="font-size:12px;font-weight:700;color:#81C784;">5. 4-Language Voice</div><div style="font-size:11px;color:rgba(255,255,255,0.72);">EN · HI · MR · TA Assistant</div></div>
+                </a>
             </div>
         </div>
     </section>
@@ -1143,8 +1176,8 @@
                             <div class="number" id="irrigationStatus">Active</div>
                             <div class="label">Current Status</div>
                             <div class="mini-bar"><div class="fill" id="irrigationBar" style="width:65%;background:#2E7D32;"></div></div>
-                            <div style="font-size:13px;color:#666;">Water Saved: <strong id="waterSaved">35%</strong></div>
-                            <div style="font-size:12px;color:#888;margin-top:4px;">Last watered: <span id="lastWatered">2 hours ago</span></div>
+                            <div style="font-size:13px;color:#666;">Research Range: <strong id="waterSaved">25–65%</strong> water savings*</div>
+                            <div style="font-size:12px;color:#888;margin-top:4px;">Hysteresis: <span id="lastWatered">ON &lt;25% / OFF ≥60%</span></div>
                         </div>
                         <div class="feature-graph">
                             <h5 style="font-size:12px;font-weight:600;margin-bottom:8px;text-align:center;">📊 Water Usage Comparison</h5>
@@ -1230,7 +1263,7 @@
                             <li><i class="fas fa-check-circle"></i> System checks nutrient levels in soil</li>
                             <li><i class="fas fa-check-circle"></i> AI recommends the right fertilizer type and amount</li>
                             <li><i class="fas fa-check-circle"></i> Blocks fertilizer when soil is too salty</li>
-                            <li><i class="fas fa-check-circle"></i> Saves up to 40% on fertilizer costs</li>
+                            <li><i class="fas fa-check-circle"></i> Addresses low global nitrogen efficiency (~33–40% crop uptake, FAO)</li>
                         </ul>
                         <div style="background:#E8F5E9;padding:12px 16px;border-radius:8px;margin-top:12px;">
                             <strong>🌱 For Farmers:</strong> Only buy fertilizer when you need it. Save money and protect your soil health for future crops.
@@ -1241,8 +1274,8 @@
                             <div class="number" id="fertStatus">Safe</div>
                             <div class="label">Fertilizer Status</div>
                             <div class="mini-bar"><div class="fill" id="fertBar" style="width:40%;background:#0288D1;"></div></div>
-                            <div style="font-size:13px;color:#666;">EC Level: <strong id="ecLevel">1.2 dS/m</strong></div>
-                            <div style="font-size:12px;color:#888;margin-top:4px;">Next recommended: <span id="nextFert">In 3 days</span></div>
+                            <div style="font-size:13px;color:#666;">Telemetry: <strong id="ecLevel">Live RH</strong></div>
+                            <div style="font-size:12px;color:#888;margin-top:4px;">Interlock: <span id="nextFert">Blocks when EC/moisture unsafe</span></div>
                         </div>
                         <div class="feature-graph">
                             <h5 style="font-size:12px;font-weight:600;margin-bottom:8px;text-align:center;">📊 Nutrient Levels</h5>
@@ -1277,8 +1310,8 @@
                         <ul>
                             <li><i class="fas fa-check-circle"></i> AI analyzes historical and current data</li>
                             <li><i class="fas fa-check-circle"></i> Considers weather patterns and soil conditions</li>
-                            <li><i class="fas fa-check-circle"></i> Predicts yield with over 90% accuracy</li>
-                            <li><i class="fas fa-check-circle"></i> Estimates harvest date</li>
+                            <li><i class="fas fa-check-circle"></i> Ridge OLS regression model (baseline RMSE 0.0401 t/ha on n=10 profiles)</li>
+                            <li><i class="fas fa-check-circle"></i> Estimates harvest outlook from live NDVI, NDWI &amp; soil data</li>
                             <li><i class="fas fa-check-circle"></i> Helps you plan storage and selling</li>
                         </ul>
                         <div style="background:#E8F5E9;padding:12px 16px;border-radius:8px;margin-top:12px;">
@@ -1288,10 +1321,10 @@
                     <div class="feature-side">
                         <div class="live-preview">
                             <div class="number" id="yieldPrediction">4.2</div>
-                            <div class="label">Predicted Yield (tons/ha)</div>
+                            <div class="label">Baseline Model Output (tons/ha)</div>
                             <div class="mini-bar"><div class="fill" id="yieldBar" style="width:70%;background:#F57C00;"></div></div>
-                            <div style="font-size:13px;color:#666;">Harvest in: <strong id="harvestDays">18 days</strong></div>
-                            <div style="font-size:12px;color:#888;margin-top:4px;">Confidence: <span id="confidenceLevel">92%</span></div>
+                            <div style="font-size:13px;color:#666;">Model: <strong id="harvestDays">Ridge OLS (n=10)</strong></div>
+                            <div style="font-size:12px;color:#888;margin-top:4px;">Baseline RMSE: <span id="confidenceLevel">0.0401 t/ha</span></div>
                         </div>
                         <div class="feature-graph">
                             <h5 style="font-size:12px;font-weight:600;margin-bottom:8px;text-align:center;">📊 Yield Prediction Trend</h5>
@@ -1414,18 +1447,18 @@
             <div class="section-header">
                 <span class="section-badge"><i class="fas fa-seedling"></i> Crop Production India</span>
                 <h2 class="section-title">India's <span class="highlight">Crop Production</span> Data</h2>
-                <p class="section-subtitle">Real-time crop production statistics and insights for Indian agriculture.</p>
+                <p class="section-subtitle">Official Final Estimates for 2024–25 — Ministry of Agriculture &amp; Farmers Welfare (PIB).</p>
             </div>
             <div class="production-grid">
                 <div class="production-card">
-                    <h3><i class="fas fa-chart-bar"></i> Major Crop Production (2024-25)</h3>
+                    <h3><i class="fas fa-chart-bar"></i> Major Crop Production (2024–25 Final)</h3>
                     <div class="crop-item">
                         <span class="crop-icon">🌾</span>
                         <div class="crop-info">
                             <div class="name">Rice</div>
-                            <div class="detail">Kharif season • Major states: West Bengal, UP</div>
+                            <div class="detail">Kharif &amp; Rabi • Major states: West Bengal, UP</div>
                         </div>
-                        <div class="crop-value">135.5 MT</div>
+                        <div class="crop-value">150.18 MT</div>
                         <div class="crop-bar"><div class="fill" style="width:100%;background:#2E7D32;"></div></div>
                     </div>
                     <div class="crop-item">
@@ -1434,17 +1467,17 @@
                             <div class="name">Wheat</div>
                             <div class="detail">Rabi season • Major states: UP, Punjab</div>
                         </div>
-                        <div class="crop-value">112.2 MT</div>
-                        <div class="crop-bar"><div class="fill" style="width:83%;background:#F57C00;"></div></div>
+                        <div class="crop-value">117.94 MT</div>
+                        <div class="crop-bar"><div class="fill" style="width:79%;background:#F57C00;"></div></div>
                     </div>
                     <div class="crop-item">
                         <span class="crop-icon">🌽</span>
                         <div class="crop-info">
                             <div class="name">Maize</div>
-                            <div class="detail">Kharif & Rabi • Major states: Karnataka, Bihar</div>
+                            <div class="detail">Kharif &amp; Rabi • Major states: Karnataka, Bihar</div>
                         </div>
-                        <div class="crop-value">35.6 MT</div>
-                        <div class="crop-bar"><div class="fill" style="width:26%;background:#0288D1;"></div></div>
+                        <div class="crop-value">43.41 MT</div>
+                        <div class="crop-bar"><div class="fill" style="width:29%;background:#0288D1;"></div></div>
                     </div>
                     <div class="crop-item">
                         <span class="crop-icon">🫘</span>
@@ -1452,8 +1485,8 @@
                             <div class="name">Pulses</div>
                             <div class="detail">Total pulses • Major states: MP, Rajasthan</div>
                         </div>
-                        <div class="crop-value">28.2 MT</div>
-                        <div class="crop-bar"><div class="fill" style="width:21%;background:#E53935;"></div></div>
+                        <div class="crop-value">25.68 MT</div>
+                        <div class="crop-bar"><div class="fill" style="width:17%;background:#E53935;"></div></div>
                     </div>
                     <div class="crop-item">
                         <span class="crop-icon">🫚</span>
@@ -1461,42 +1494,42 @@
                             <div class="name">Oilseeds</div>
                             <div class="detail">Total oilseeds • Major states: Gujarat, MP</div>
                         </div>
-                        <div class="crop-value">35.8 MT</div>
-                        <div class="crop-bar"><div class="fill" style="width:26%;background:#7B1FA2;"></div></div>
+                        <div class="crop-value">42.99 MT</div>
+                        <div class="crop-bar"><div class="fill" style="width:29%;background:#7B1FA2;"></div></div>
                     </div>
-                    <button class="btn btn-primary" onclick="showToast('📊 Full crop production report loading...')" style="margin-top:12px;width:100%;justify-content:center;">
-                        <i class="fas fa-file-pdf"></i> View Full Report
-                    </button>
+                    <div style="margin-top:12px;font-size:11px;color:#64748b;text-align:center;">
+                        Source: Press Information Bureau (PIB), Ministry of Agriculture &amp; Farmers Welfare (2024–25 Final Estimates)
+                    </div>
                 </div>
                 <div>
                     <div class="production-card">
-                        <h3><i class="fas fa-chart-pie"></i> Production Share</h3>
+                        <h3><i class="fas fa-chart-pie"></i> Output Share (Foodgrain + Oilseeds)</h3>
                         <canvas id="productionChart" style="max-height:200px;width:100%;"></canvas>
                         <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;">
-                            <div><span style="display:inline-block;width:12px;height:12px;background:#2E7D32;border-radius:3px;"></span> Rice 35%</div>
-                            <div><span style="display:inline-block;width:12px;height:12px;background:#F57C00;border-radius:3px;"></span> Wheat 29%</div>
-                            <div><span style="display:inline-block;width:12px;height:12px;background:#0288D1;border-radius:3px;"></span> Maize 9%</div>
-                            <div><span style="display:inline-block;width:12px;height:12px;background:#E53935;border-radius:3px;"></span> Pulses 7%</div>
-                            <div><span style="display:inline-block;width:12px;height:12px;background:#7B1FA2;border-radius:3px;"></span> Oilseeds 9%</div>
-                            <div><span style="display:inline-block;width:12px;height:12px;background:#F9A825;border-radius:3px;"></span> Others 11%</div>
+                            <div><span style="display:inline-block;width:12px;height:12px;background:#2E7D32;border-radius:3px;"></span> Rice 37.5%</div>
+                            <div><span style="display:inline-block;width:12px;height:12px;background:#F57C00;border-radius:3px;"></span> Wheat 29.4%</div>
+                            <div><span style="display:inline-block;width:12px;height:12px;background:#0288D1;border-radius:3px;"></span> Maize 10.8%</div>
+                            <div><span style="display:inline-block;width:12px;height:12px;background:#E53935;border-radius:3px;"></span> Pulses 6.4%</div>
+                            <div><span style="display:inline-block;width:12px;height:12px;background:#7B1FA2;border-radius:3px;"></span> Oilseeds 10.7%</div>
+                            <div><span style="display:inline-block;width:12px;height:12px;background:#F9A825;border-radius:3px;"></span> Other Grains 5.1%</div>
                         </div>
                     </div>
                     <div class="production-stats" style="margin-top:12px;">
                         <div class="production-stat">
-                            <div class="value">310.5 MT</div>
-                            <div class="label">Total Foodgrain Production</div>
+                            <div class="value">357.73 MT</div>
+                            <div class="label">Total Foodgrain (2024–25)</div>
                         </div>
                         <div class="production-stat">
-                            <div class="value">2.4%</div>
-                            <div class="label">Growth Rate (YoY)</div>
+                            <div class="value">+8.0%</div>
+                            <div class="label">Foodgrain Growth (YoY)</div>
                         </div>
                         <div class="production-stat">
-                            <div class="value">195.7 M</div>
-                            <div class="label">Total Area (M Hectares)</div>
+                            <div class="value">42.99 MT</div>
+                            <div class="label">Total Oilseeds (2024–25)</div>
                         </div>
                         <div class="production-stat">
-                            <div class="value">16.5%</div>
-                            <div class="label">Agriculture GDP Share</div>
+                            <div class="value">~18%</div>
+                            <div class="label">Agriculture GVA Share (PIB)</div>
                         </div>
                     </div>
                 </div>
@@ -1504,37 +1537,37 @@
         </div>
     </section>
 
-    <!-- ===== TESTIMONIALS ===== -->
+    <!-- ===== RESEARCH EVIDENCE & FIELD REALITY ===== -->
     <section class="testimonials" id="testimonials">
         <div class="container">
             <div class="section-header">
-                <span class="section-badge"><i class="fas fa-quote-left"></i> Farmer Reviews</span>
-                <h2 class="section-title">What <span class="highlight">Farmers</span> Say</h2>
-                <p class="section-subtitle">Real stories from farmers who transformed their farms with Krishi.</p>
+                <span class="section-badge"><i class="fas fa-book-open"></i> Scientific Basis</span>
+                <h2 class="section-title">Grounded in <span class="highlight">Published Research</span></h2>
+                <p class="section-subtitle">Why sensor-led irrigation, salinity interlocks, and micro-watershed mapping matter—backed by FAO &amp; peer-reviewed data.</p>
             </div>
             <div class="testimonials-grid">
-                <div class="testimonial-card" onclick="showToast('⭐ Rajesh Kumar: Krishi increased my yield by 22%!')">
-                    <div class="stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
-                    <blockquote>"Krishi helped me reduce water usage by 35% while increasing my wheat yield by 22%."</blockquote>
+                <div class="testimonial-card">
+                    <div style="font-size:28px;font-weight:900;color:#1565C0;margin-bottom:8px;">90.4% · 25–65%</div>
+                    <blockquote>"Agriculture accounts for ~90.4% of India's freshwater withdrawals (72% globally). Peer-reviewed studies show precision irrigation cuts water use by 25–65% vs. conventional flood irrigation."</blockquote>
                     <div class="author">
-                        <div class="avatar">RK</div>
-                        <div><div class="name">Rajesh Kumar</div><div class="role">Wheat Farmer, Punjab</div></div>
+                        <div class="avatar" style="background:#1565C0;">💧</div>
+                        <div><div class="name">FAO AQUASTAT &amp; PWM Studies</div><div class="role">Freshwater &amp; Precision Irrigation</div></div>
                     </div>
                 </div>
-                <div class="testimonial-card" onclick="showToast('⭐ Priya Sharma: Now I manage 50 acres from my phone!')">
-                    <div class="stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
-                    <blockquote>"The real-time monitoring and alerts have been a game-changer. I can now manage my 50-acre farm from my smartphone."</blockquote>
+                <div class="testimonial-card">
+                    <div style="font-size:28px;font-weight:900;color:#E65100;margin-bottom:8px;">1.38B ha (10.7%)</div>
+                    <blockquote>"1.381 billion hectares globally—and ~10% of both irrigated and rainfed cropland—are salt-affected, making real-time EC/salinity checks essential before adding chemical fertilizer."</blockquote>
                     <div class="author">
-                        <div class="avatar">PS</div>
-                        <div><div class="name">Priya Sharma</div><div class="role">Mixed Crop Farmer, Maharashtra</div></div>
+                        <div class="avatar" style="background:#E65100;">🧂</div>
+                        <div><div class="name">FAO Salt-Affected Soils (Dec 2024)</div><div class="role">Global Soil Salinity Report</div></div>
                     </div>
                 </div>
-                <div class="testimonial-card" onclick="showToast('⭐ Amit Singh: Saved 40% on fertilizer costs!')">
-                    <div class="stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></div>
-                    <blockquote>"I've seen a 40% reduction in fertilizer costs thanks to Krishi's precision recommendations."</blockquote>
+                <div class="testimonial-card">
+                    <div style="font-size:28px;font-weight:900;color:#2E7D32;margin-bottom:8px;">33–40% NUE</div>
+                    <blockquote>"Average global crop Nitrogen Use Efficiency is only 33–40%—meaning 60–67% of applied nitrogen is lost to leaching or emissions unless matched to real crop &amp; soil demand."</blockquote>
                     <div class="author">
-                        <div class="avatar">AS</div>
-                        <div><div class="name">Amit Singh</div><div class="role">Corn Farmer, Uttar Pradesh</div></div>
+                        <div class="avatar" style="background:#2E7D32;">🌱</div>
+                        <div><div class="name">FAO &amp; Nutrient Budget Research</div><div class="role">4R Precision Nutrient Stewardship</div></div>
                     </div>
                 </div>
             </div>
@@ -1576,7 +1609,7 @@
                         <span>How accurate are the predictions?</span>
                         <span class="icon"><i class="fas fa-chevron-down"></i></span>
                     </div>
-                    <div class="faq-answer">Our AI models are over 90% accurate in predicting yields and giving recommendations. The accuracy improves as more data is collected from your farm.</div>
+                    <div class="faq-answer">Our Ridge-regularized OLS linear regression model achieves a baseline RMSE of 0.0401 t/ha on 10 calibrated NDVI, NDWI, soil moisture, and temperature profiles. Accuracy improves as seasonal harvest ground-truth data is collected from your field.</div>
                 </div>
                 <div class="faq-item">
                     <div class="faq-question" onclick="toggleFAQ(this)">
@@ -1593,9 +1626,9 @@
     <section class="cta-section" id="cta">
         <div class="container">
             <h2>Ready to <span class="highlight">Transform</span> Your Farm?</h2>
-            <p>Join thousands of farmers already using Krishi to maximize production and reduce costs.</p>
+            <p>Built from real farmer field interviews to replace guesswork with offline soil control, FAO-56 physics, and Sentinel-2 satellite intelligence.</p>
             <div class="cta-buttons">
-                <a href="signup.html" class="btn btn-white btn-lg"><i class="fas fa-rocket"></i> Start Free Trial</a>
+                <a href="signup.html" class="btn btn-white btn-lg"><i class="fas fa-rocket"></i> Create Farm Workspace</a>
                 <a href="login.html" class="btn btn-outline btn-lg" style="border-color:rgba(255,255,255,0.3);color:rgba(255,255,255,0.8);"><i class="fas fa-sign-in-alt"></i> Sign In</a>
             </div>
         </div>
@@ -1685,18 +1718,25 @@
 
         // ===== 4. COUNTERS =====
         function animateHeroCounters() {
-            const targets = [10000, 99, 30, 310];
+            const targets = [90.4, 10.7, 5, 4];
+            const decimals = [1, 1, 0, 0];
             const ids = ['heroCounter1', 'heroCounter2', 'heroCounter3', 'heroCounter4'];
-            const suffixes = ['+', '%', '%', ' MT'];
+            const suffixes = ['%', '%', ' Days', ' Langs'];
             ids.forEach((id, index) => {
                 const el = document.getElementById(id);
+                if (!el) return;
                 const target = targets[index];
-                const step = Math.max(1, Math.floor(target / 60));
-                let current = 0;
+                const dec = decimals[index];
+                let frame = 0;
+                const totalFrames = 45;
                 const update = () => {
-                    current += step;
-                    if (current >= target) { el.textContent = target + suffixes[index]; return; }
-                    el.textContent = current + suffixes[index];
+                    frame++;
+                    const val = (target * frame) / totalFrames;
+                    if (frame >= totalFrames) {
+                        el.textContent = target.toFixed(dec) + suffixes[index];
+                        return;
+                    }
+                    el.textContent = val.toFixed(dec) + suffixes[index];
                     requestAnimationFrame(update);
                 };
                 update();
@@ -1711,9 +1751,9 @@
         // ===== 5. LANGUAGE =====
         function changeLanguage(lang) {
             const t = {
-                en: { title: 'Smart Farming <span class="highlight">Grow Smarter</span> with AI', desc: 'Understand your soil better with detailed parameter information. Learn how Nitrogen, Phosphorus, Potassium, and other factors affect your crop production.', start: 'Soil Parameters', demo: 'Smart Features', fields: 'Fields Monitored', uptime: '% Uptime', water: '% Water Savings', prod: 'M Tonnes Production' },
-                hi: { title: 'स्मार्ट खेती <span class="highlight">AI के साथ</span> बेहतर उगाएं', desc: 'विस्तृत पैरामीटर जानकारी के साथ अपनी मिट्टी को बेहतर समझें। जानें कि नाइट्रोजन, फॉस्फोरस, पोटैशियम और अन्य कारक आपकी फसल उत्पादन को कैसे प्रभावित करते हैं।', start: 'मिट्टी पैरामीटर', demo: 'स्मार्ट सुविधाएँ', fields: 'निगरानी वाले खेत', uptime: '% उपलब्धता', water: '% पानी की बचत', prod: 'मिलियन टन उत्पादन' },
-                ta: { title: 'ஸ்மார்ட் விவசாயம் <span class="highlight">AI உடன்</span> சிறப்பாக வளர்க்கவும்', desc: 'விரிவான அளவுரு தகவல்களுடன் உங்கள் மண்ணை நன்கு புரிந்து கொள்ளுங்கள். நைட்ரஜன், பாஸ்பரஸ், பொட்டாசியம் மற்றும் பிற காரணிகள் உங்கள் பயிர் உற்பத்தியை எவ்வாறு பாதிக்கின்றன என்பதை அறிக.', start: 'மண் அளவுருக்கள்', demo: 'ஸ்மார்ட் அம்சங்கள்', fields: 'கண்காணிக்கப்பட்ட வயல்கள்', uptime: '% இயக்க நேரம்', water: '% நீர் சேமிப்பு', prod: 'மில்லியன் டன் உற்பத்தி' }
+                en: { title: 'Smart Farming <span class="highlight">Grow Smarter</span> with AI', desc: 'Understand your soil better with detailed parameter information. Learn how Nitrogen, Phosphorus, Potassium, and other factors affect your crop production.', start: 'Soil Parameters', demo: 'Smart Features', fields: 'India Agri Freshwater (FAO)', uptime: "Salt-Affected Land (FAO '24)", water: 'Sentinel-2 Revisit (ESA)', prod: 'EN · HI · MR · TA Voice' },
+                hi: { title: 'स्मार्ट खेती <span class="highlight">AI के साथ</span> बेहतर उगाएं', desc: 'विस्तृत पैरामीटर जानकारी के साथ अपनी मिट्टी को बेहतर समझें। जानें कि नाइट्रोजन, फॉस्फोरस, पोटैशियम और अन्य कारक आपकी फसल उत्पादन को कैसे प्रभावित करते हैं।', start: 'मिट्टी पैरामीटर', demo: 'स्मार्ट सुविधाएँ', fields: 'भारत कृषि जल उपयोग (FAO)', uptime: 'लवण प्रभावित भूमि (FAO)', water: 'सैटेलाइट डेटा अंतराल (ESA)', prod: '4 भाषाओं में वॉइस सहायता' },
+                ta: { title: 'ஸ்மார்ட் விவசாயம் <span class="highlight">AI உடன்</span> சிறப்பாக வளர்க்கவும்', desc: 'விரிவான அளவுரு தகவல்களுடன் உங்கள் மண்ணை நன்கு புரிந்து கொள்ளுங்கள். நைட்ரஜன், பாஸ்பரஸ், பொட்டாசியம் மற்றும் பிற காரணிகள் உங்கள் பயிர் உற்பத்தியை எவ்வாறு பாதிக்கின்றன என்பதை அறிக.', start: 'மண் அளவுருக்கள்', demo: 'ஸ்மார்ட் அம்சங்கள்', fields: 'இந்திய வேளாண் நீர் (FAO)', uptime: 'உப்பு பாதித்த நிலம் (FAO)', water: 'செயற்கைக்கோள் சுழற்சி', prod: '4 மொழி குரல் உதவி' }
             };
             const tr = t[lang] || t.en;
             document.querySelector('.hero-content h1').innerHTML = tr.title;
@@ -1764,9 +1804,9 @@
         new Chart(prodCtx, {
             type: 'doughnut',
             data: {
-                labels: ['Rice', 'Wheat', 'Maize', 'Pulses', 'Oilseeds', 'Others'],
+                labels: ['Rice', 'Wheat', 'Maize', 'Pulses', 'Oilseeds', 'Other Coarse Grains'],
                 datasets: [{
-                    data: [35, 29, 9, 7, 9, 11],
+                    data: [37.5, 29.4, 10.8, 6.4, 10.7, 5.1],
                     backgroundColor: ['#2E7D32', '#F57C00', '#0288D1', '#E53935', '#7B1FA2', '#F9A825'],
                     borderWidth: 0
                 }]
@@ -1977,7 +2017,6 @@
 
                 // ── Feature-card live previews ──
                 try { document.getElementById('irrigationBar').style.width = moisture + '%'; } catch(e){}
-                try { document.getElementById('waterSaved').textContent = '35%'; } catch(e){}
                 try { document.getElementById('healthStatus').textContent = health + '%'; } catch(e){}
                 try { document.getElementById('healthBar').style.width = health + '%'; } catch(e){}
                 try { document.getElementById('ndviValue').textContent = (health/100).toFixed(2); } catch(e){}
@@ -1991,7 +2030,7 @@
                     try { document.getElementById('fertBar').style.width = '40%'; } catch(e){}
                     try { document.getElementById('fertBar').style.background = '#0288D1'; } catch(e){}
                 }
-                try { document.getElementById('ecLevel').textContent = humidity.toFixed(1) + '% RH'; } catch(e){}
+                try { document.getElementById('ecLevel').textContent = humidity.toFixed(1) + '% RH (Live)'; } catch(e){}
 
                 // ── Charts ──
                 const turbidityEc = data.turbidity_ntu != null ? data.turbidity_ntu / 100 : 0;

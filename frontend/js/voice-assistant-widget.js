@@ -74,6 +74,7 @@
                         <select id="voice-language" class="voice-language-select">
                             <option value="hi-IN">🇮🇳 हिंदी</option>
                             <option value="mr-IN">🇮🇳 मराठी</option>
+                            <option value="ta-IN">🇮🇳 தமிழ்</option>
                             <option value="en-IN">🇬🇧 English</option>
                         </select>
                     </div>
@@ -351,9 +352,11 @@
             const sensorData = await fetchLatestSensorData();
             
             // Build request body
+            const selectedLang = document.getElementById('voice-language')?.value || 'hi-IN';
             const requestBody = {
                 text: text,
-                field_id: currentFieldId ? parseInt(currentFieldId) : null
+                field_id: currentFieldId ? parseInt(currentFieldId) : null,
+                language: selectedLang
             };
 
             // Add sensor data if not available from DB
@@ -536,6 +539,16 @@
         const dialog = document.getElementById('voice-assistant-dialog');
         const closeBtn = document.getElementById('voice-assistant-close');
         const langSelect = document.getElementById('voice-language');
+
+        // Sync initial voice language with saved UI language if set
+        const langMap = { hi: 'hi-IN', mr: 'mr-IN', ta: 'ta-IN', en: 'en-IN' };
+        const savedUiLang = localStorage.getItem('krishi_lang');
+        if (savedUiLang && langMap[savedUiLang]) {
+            langSelect.value = langMap[savedUiLang];
+            if (recognition) {
+                recognition.lang = langSelect.value;
+            }
+        }
 
         // Button click handler
         btn.addEventListener('click', () => {
