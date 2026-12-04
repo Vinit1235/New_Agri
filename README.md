@@ -9,6 +9,7 @@ app_file: app.py
 pinned: false
 license: mit
 short_description: AI-Powered Crop Health Monitoring with Satellite Data
+hardware: zero-a10g
 ---
 
 # 🌾 Krishi - Smart Agriculture Platform
