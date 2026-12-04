@@ -1,0 +1,214 @@
+<svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+  <!-- Title -->
+  <text x="600" y="30" font-family="Arial, sans-serif" font-size="24" font-weight="bold" text-anchor="middle" fill="#2E7D32">
+    🌾 Krishi ESP32 + NPK 7-in-1 Sensor Wiring Diagram
+  </text>
+  
+  <!-- NPK Sensor -->
+  <g id="sensor">
+    <rect x="50" y="80" width="200" height="280" rx="10" fill="#8B4513" stroke="#654321" stroke-width="3"/>
+    <text x="150" y="110" font-family="Arial" font-size="16" font-weight="bold" text-anchor="middle" fill="white">NPK 7-in-1 SENSOR</text>
+    <text x="150" y="135" font-family="Arial" font-size="12" text-anchor="middle" fill="white">JXBS-3001</text>
+    
+    <!-- Sensor probe -->
+    <rect x="120" y="150" width="60" height="120" rx="5" fill="#C0C0C0" stroke="#808080" stroke-width="2"/>
+    <line x1="135" y1="160" x2="135" y2="260" stroke="#666" stroke-width="2"/>
+    <line x1="150" y1="160" x2="150" y2="260" stroke="#666" stroke-width="2"/>
+    <line x1="165" y1="160" x2="165" y2="260" stroke="#666" stroke-width="2"/>
+    
+    <!-- Measurements -->
+    <text x="150" y="295" font-family="Arial" font-size="10" text-anchor="middle" fill="white">Measures:</text>
+    <text x="150" y="310" font-family="Arial" font-size="9" text-anchor="middle" fill="white">Moisture • Temp • EC • pH</text>
+    <text x="150" y="323" font-family="Arial" font-size="9" text-anchor="middle" fill="white">Nitrogen • Phosphorus</text>
+    <text x="150" y="336" font-family="Arial" font-size="9" text-anchor="middle" fill="white">Potassium</text>
+    
+    <!-- Cable label -->
+    <text x="150" y="355" font-family="Arial" font-size="10" text-anchor="middle" fill="white">4-Wire Cable (2m)</text>
+  </g>
+  
+  <!-- Cable connections from sensor -->
+  <g id="cables">
+    <!-- Brown wire (VCC) -->
+    <line x1="150" y1="360" x2="150" y2="450" stroke="#8B4513" stroke-width="6"/>
+    <circle cx="150" cy="450" r="8" fill="#8B4513" stroke="#654321" stroke-width="2"/>
+    <text x="165" y="430" font-family="Arial" font-size="11" font-weight="bold" fill="#8B4513">Brown (VCC)</text>
+    
+    <!-- Black wire (GND) -->
+    <line x1="170" y1="360" x2="170" y2="510" stroke="#000000" stroke-width="6"/>
+    <circle cx="170" cy="510" r="8" fill="#000000" stroke="#333" stroke-width="2"/>
+    <text x="185" y="490" font-family="Arial" font-size="11" font-weight="bold" fill="#000000">Black (GND)</text>
+    
+    <!-- Yellow wire (A) -->
+    <line x1="130" y1="360" x2="130" y2="570" stroke="#FFD700" stroke-width="6"/>
+    <circle cx="130" cy="570" r="8" fill="#FFD700" stroke="#DAA520" stroke-width="2"/>
+    <text x="145" y="550" font-family="Arial" font-size="11" font-weight="bold" fill="#B8860B">Yellow (A)</text>
+    
+    <!-- Blue wire (B) -->
+    <line x1="110" y1="360" x2="110" y2="630" stroke="#0000FF" stroke-width="6"/>
+    <circle cx="110" cy="630" r="8" fill="#0000FF" stroke="#00008B" stroke-width="2"/>
+    <text x="125" y="610" font-family="Arial" font-size="11" font-weight="bold" fill="#00008B">Blue (B)</text>
+  </g>
+  
+  <!-- MAX485 Module -->
+  <g id="max485">
+    <rect x="400" y="380" width="200" height="320" rx="10" fill="#1565C0" stroke="#0D47A1" stroke-width="3"/>
+    <text x="500" y="410" font-family="Arial" font-size="16" font-weight="bold" text-anchor="middle" fill="white">MAX485 Module</text>
+    <text x="500" y="430" font-family="Arial" font-size="12" text-anchor="middle" fill="white">RS485 Transceiver</text>
+    
+    <!-- Pins -->
+    <g id="max485-pins">
+      <!-- Left side (Sensor connections) -->
+      <circle cx="410" cy="470" r="6" fill="#FFD700" stroke="#000" stroke-width="1"/>
+      <text x="425" y="475" font-family="Arial" font-size="12" fill="white">A</text>
+      
+      <circle cx="410" cy="510" r="6" fill="#0000FF" stroke="#000" stroke-width="1"/>
+      <text x="425" y="515" font-family="Arial" font-size="12" fill="white">B</text>
+      
+      <circle cx="410" cy="550" r="6" fill="#8B4513" stroke="#000" stroke-width="1"/>
+      <text x="425" y="555" font-family="Arial" font-size="12" fill="white">VCC</text>
+      
+      <circle cx="410" cy="590" r="6" fill="#000000" stroke="#fff" stroke-width="1"/>
+      <text x="425" y="595" font-family="Arial" font-size="12" fill="white">GND</text>
+      
+      <!-- Right side (ESP32 connections) -->
+      <circle cx="590" cy="470" r="6" fill="#FF6B6B" stroke="#000" stroke-width="1"/>
+      <text x="560" y="475" font-family="Arial" font-size="12" text-anchor="end" fill="white">RO</text>
+      
+      <circle cx="590" cy="510" r="6" fill="#4ECDC4" stroke="#000" stroke-width="1"/>
+      <text x="560" y="515" font-family="Arial" font-size="12" text-anchor="end" fill="white">DI</text>
+      
+      <circle cx="590" cy="550" r="6" fill="#95E1D3" stroke="#000" stroke-width="1"/>
+      <text x="560" y="555" font-family="Arial" font-size="12" text-anchor="end" fill="white">DE</text>
+      
+      <circle cx="590" cy="590" r="6" fill="#95E1D3" stroke="#000" stroke-width="1"/>
+      <text x="560" y="595" font-family="Arial" font-size="12" text-anchor="end" fill="white">RE</text>
+      
+      <circle cx="590" cy="630" r="6" fill="#8B4513" stroke="#000" stroke-width="1"/>
+      <text x="560" y="635" font-family="Arial" font-size="12" text-anchor="end" fill="white">VCC</text>
+      
+      <circle cx="590" cy="670" r="6" fill="#000000" stroke="#fff" stroke-width="1"/>
+      <text x="560" y="675" font-family="Arial" font-size="12" text-anchor="end" fill="white">GND</text>
+    </g>
+  </g>
+  
+  <!-- ESP32 Module -->
+  <g id="esp32">
+    <rect x="850" y="80" width="300" height="620" rx="15" fill="#000000" stroke="#333" stroke-width="3"/>
+    <text x="1000" y="115" font-family="Arial" font-size="18" font-weight="bold" text-anchor="middle" fill="white">ESP32 DevKit</text>
+    
+    <!-- USB Port -->
+    <rect x="970" y="90" width="60" height="20" rx="3" fill="#C0C0C0" stroke="#808080" stroke-width="1"/>
+    
+    <!-- Pins on left side -->
+    <g id="esp32-left-pins">
+      <circle cx="870" cy="150" r="6" fill="#FFD700" stroke="#000" stroke-width="1"/>
+      <text x="885" y="155" font-family="Arial" font-size="11" fill="white">3V3</text>
+      
+      <circle cx="870" cy="190" r="6" fill="#FFD700" stroke="#000" stroke-width="1"/>
+      <text x="885" y="195" font-family="Arial" font-size="11" fill="white">5V</text>
+      
+      <circle cx="870" cy="230" r="6" fill="#000000" stroke="#fff" stroke-width="1"/>
+      <text x="885" y="235" font-family="Arial" font-size="11" fill="white">GND</text>
+      
+      <circle cx="870" cy="310" r="6" fill="#95E1D3" stroke="#000" stroke-width="1"/>
+      <text x="885" y="315" font-family="Arial" font-size="11" fill="white">GPIO 4</text>
+      
+      <circle cx="870" cy="430" r="6" fill="#FF6B6B" stroke="#000" stroke-width="1"/>
+      <text x="885" y="435" font-family="Arial" font-size="11" fill="white">GPIO 16 (RX2)</text>
+      
+      <circle cx="870" cy="470" r="6" fill="#4ECDC4" stroke="#000" stroke-width="1"/>
+      <text x="885" y="475" font-family="Arial" font-size="11" fill="white">GPIO 17 (TX2)</text>
+    </g>
+    
+    <!-- Pins on right side -->
+    <g id="esp32-right-pins">
+      <circle cx="1130" cy="560" r="6" fill="#FFA07A" stroke="#000" stroke-width="1"/>
+      <text x="1115" y="565" font-family="Arial" font-size="11" text-anchor="end" fill="white">GPIO 26</text>
+      
+      <circle cx="1130" cy="600" r="6" fill="#FFA07A" stroke="#000" stroke-width="1"/>
+      <text x="1115" y="605" font-family="Arial" font-size="11" text-anchor="end" fill="white">GPIO 27</text>
+    </g>
+    
+    <!-- Labels for relays -->
+    <text x="1000" y="650" font-family="Arial" font-size="12" text-anchor="middle" fill="white">Relay Outputs</text>
+    <text x="1000" y="670" font-family="Arial" font-size="10" text-anchor="middle" fill="#888">GPIO 26 → Pump Relay</text>
+    <text x="1000" y="685" font-family="Arial" font-size="10" text-anchor="middle" fill="#888">GPIO 27 → Fertilizer Relay</text>
+  </g>
+  
+  <!-- Connection lines from sensor to MAX485 -->
+  <line x1="130" y1="570" x2="410" y2="470" stroke="#FFD700" stroke-width="4" stroke-dasharray="5,5"/>
+  <line x1="110" y1="630" x2="410" y2="510" stroke="#0000FF" stroke-width="4" stroke-dasharray="5,5"/>
+  
+  <!-- Connection lines from MAX485 to ESP32 -->
+  <line x1="590" y1="470" x2="870" y2="430" stroke="#FF6B6B" stroke-width="4"/>
+  <line x1="590" y1="510" x2="870" y2="470" stroke="#4ECDC4" stroke-width="4"/>
+  <line x1="590" y1="550" x2="870" y2="310" stroke="#95E1D3" stroke-width="4"/>
+  <line x1="590" y1="590" x2="870" y2="310" stroke="#95E1D3" stroke-width="4"/>
+  <line x1="590" y1="630" x2="870" y2="190" stroke="#8B4513" stroke-width="4"/>
+  <line x1="590" y1="670" x2="870" y2="230" stroke="#000000" stroke-width="4"/>
+  
+  <!-- Power Supply -->
+  <g id="power">
+    <rect x="50" y="500" width="150" height="100" rx="8" fill="#D32F2F" stroke="#B71C1C" stroke-width="3"/>
+    <text x="125" y="525" font-family="Arial" font-size="14" font-weight="bold" text-anchor="middle" fill="white">Power Supply</text>
+    <text x="125" y="545" font-family="Arial" font-size="12" text-anchor="middle" fill="white">5-12V DC</text>
+    
+    <circle cx="70" cy="570" r="6" fill="#8B4513" stroke="#000" stroke-width="1"/>
+    <text x="85" y="575" font-family="Arial" font-size="11" fill="white">+VCC</text>
+    
+    <circle cx="180" cy="570" r="6" fill="#000000" stroke="#fff" stroke-width="1"/>
+    <text x="140" y="575" font-family="Arial" font-size="11" text-anchor="end" fill="white">GND</text>
+  </g>
+  
+  <!-- Power connections -->
+  <line x1="150" y1="450" x2="70" y2="570" stroke="#8B4513" stroke-width="4"/>
+  <line x1="150" y1="450" x2="410" y2="550" stroke="#8B4513" stroke-width="4" stroke-dasharray="5,5"/>
+  <line x1="170" y1="510" x2="180" y2="570" stroke="#000000" stroke-width="4"/>
+  <line x1="170" y1="510" x2="410" y2="590" stroke="#000000" stroke-width="4" stroke-dasharray="5,5"/>
+  
+  <!-- Legend -->
+  <g id="legend">
+    <rect x="700" y="100" width="120" height="180" rx="5" fill="#f5f5f5" stroke="#999" stroke-width="2"/>
+    <text x="760" y="120" font-family="Arial" font-size="12" font-weight="bold" text-anchor="middle" fill="#333">Pin Functions</text>
+    
+    <line x1="710" y1="135" x2="730" y2="135" stroke="#FFD700" stroke-width="4"/>
+    <text x="740" y="140" font-family="Arial" font-size="10" fill="#333">RS485 A+</text>
+    
+    <line x1="710" y1="155" x2="730" y2="155" stroke="#0000FF" stroke-width="4"/>
+    <text x="740" y="160" font-family="Arial" font-size="10" fill="#333">RS485 B-</text>
+    
+    <line x1="710" y1="175" x2="730" y2="175" stroke="#FF6B6B" stroke-width="4"/>
+    <text x="740" y="180" font-family="Arial" font-size="10" fill="#333">RX (Receive)</text>
+    
+    <line x1="710" y1="195" x2="730" y2="195" stroke="#4ECDC4" stroke-width="4"/>
+    <text x="740" y="200" font-family="Arial" font-size="10" fill="#333">TX (Transmit)</text>
+    
+    <line x1="710" y1="215" x2="730" y2="215" stroke="#95E1D3" stroke-width="4"/>
+    <text x="740" y="220" font-family="Arial" font-size="10" fill="#333">DE/RE Enable</text>
+    
+    <line x1="710" y1="235" x2="730" y2="235" stroke="#8B4513" stroke-width="4"/>
+    <text x="740" y="240" font-family="Arial" font-size="10" fill="#333">Power (+)</text>
+    
+    <line x1="710" y1="255" x2="730" y2="255" stroke="#000000" stroke-width="4"/>
+    <text x="740" y="260" font-family="Arial" font-size="10" fill="#333">Ground (-)</text>
+  </g>
+  
+  <!-- Notes -->
+  <g id="notes">
+    <rect x="700" y="300" width="120" height="140" rx="5" fill="#FFF9C4" stroke="#F9A825" stroke-width="2"/>
+    <text x="760" y="320" font-family="Arial" font-size="11" font-weight="bold" text-anchor="middle" fill="#333">⚠️ Important</text>
+    
+    <text x="710" y="340" font-family="Arial" font-size="9" fill="#333">• Common GND</text>
+    <text x="710" y="355" font-family="Arial" font-size="9" fill="#333">• Baud: 4800/9600</text>
+    <text x="710" y="370" font-family="Arial" font-size="9" fill="#333">• Slave ID: 0x01</text>
+    <text x="710" y="385" font-family="Arial" font-size="9" fill="#333">• DE & RE tied</text>
+    <text x="710" y="400" font-family="Arial" font-size="9" fill="#333">• If no data, swap</text>
+    <text x="710" y="415" font-family="Arial" font-size="9" fill="#333">  A & B wires</text>
+    <text x="710" y="430" font-family="Arial" font-size="9" fill="#333">• Max cable: 100m</text>
+  </g>
+  
+  <!-- Footer -->
+  <text x="600" y="780" font-family="Arial" font-size="12" text-anchor="middle" fill="#666">
+    Krishi Smart Agriculture Platform • RS485 Modbus RTU Communication • 7 Parameters in Real-Time
+  </text>
+</svg>
