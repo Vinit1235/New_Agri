@@ -1,31 +1,66 @@
 # Python
 __pycache__/
 *.py[cod]
-*.class
+*$py.class
 *.so
 .Python
-env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
 venv/
+env/
 ENV/
-.env.local
+.venv
 
-# Databases & logs
-*.db
-*.sqlite3
-*.log
-
-# Sensitive environment variables
-.env
-
-# IDE / OS
+# IDEs
 .vscode/
 .idea/
+*.swp
+*.swo
+*~
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+soiledge.db
+
+# Logs
+*.log
+logs/
+
+# OS
 .DS_Store
 Thumbs.db
 
-# Agent / temporary files
-.gemini/
-.system_generated/
+# Project specific
+*.csv
+*.json
+test_*.py
+debug_*.py
+backend/ml/artifacts/*.pkl
+backend/ml/artifacts/*.h5
+backend/ndvi_map_*.png
+backend/ndwi_map_*.png
 
-# Large installers & binaries
-*.exe
+# Gradio/HF Spaces
+flagged/
