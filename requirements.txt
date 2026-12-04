@@ -1,6 +1,7 @@
 # Hugging Face Spaces deployment requirements
 # Main application
 gradio==4.44.0
+spaces==0.28.3
 fastapi==0.115.0
 uvicorn[standard]==0.30.6
 
