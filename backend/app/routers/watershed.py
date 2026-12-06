@@ -11,16 +11,18 @@ import base64
 import json
 import logging
 import math
+from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 import httpx
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy.orm import Session
 
+from .. import models
 from ..auth import get_current_user_optional
 from ..config import get_settings
 from ..database import get_db
-from ..services.sentinel import _geometry_to_bbox
+from ..services.sentinel import _bbox_around_point, _geometry_to_bbox, _unwrap_geometry
 from .health import _owned_field
 
 logger = logging.getLogger("soiledge.watershed")
@@ -57,21 +59,95 @@ def _estimate_watershed_metrics(lat: float, lon: float) -> Dict[str, Any]:
     }
 
 
-@router.get("/{field_id}/watershed")
-async def get_watershed_analytics(
-    field_id: int,
-    db: Session = Depends(get_db),
-    user=Depends(get_current_user_optional),
-):
-    """Return micro-watershed analytics (CoRE Stack + IIT Roorkee MNDWI resolution check)."""
-    field = _owned_field(field_id, user, db)
+def _field_center(field: models.Field) -> tuple[float, float]:
+    """Return (lat, lon) from field.polygon centroid when set, else field.lat/lon."""
+    if field.polygon:
+        try:
+            min_lon, min_lat, max_lon, max_lat = _geometry_to_bbox(field.polygon)
+            return round((min_lat + max_lat) / 2.0, 6), round((min_lon + max_lon) / 2.0, 6)
+        except Exception:
+            pass
     lat = field.lat if field.lat is not None else 20.5937
     lon = field.lon if field.lon is not None else 78.9629
-    settings = get_settings()
+    return float(lat), float(lon)
 
+
+def _features_to_geojson(features: List[Dict[str, Any]], field_id: int) -> Dict[str, Any]:
+    """Convert detected water structure dicts into a standard GeoJSON FeatureCollection."""
+    geo_feats: List[Dict[str, Any]] = []
+    for idx, f in enumerate(features):
+        lat = f.get("lat")
+        lon = f.get("lon")
+        geom = (
+            {"type": "Point", "coordinates": [float(lon), float(lat)]}
+            if (lat is not None and lon is not None)
+            else None
+        )
+        geo_feats.append(
+            {
+                "type": "Feature",
+                "id": f"water-{field_id}-{idx + 1}",
+                "geometry": geom,
+                "properties": {
+                    "type": f.get("type", "water_structure"),
+                    "estimated_area_sqm": float(f.get("estimated_area_sqm", 0.0)),
+                    "confidence": float(f.get("confidence", 0.0)),
+                    "below_sentinel_100sqm_limit": bool(f.get("below_sentinel_100sqm_limit", False)),
+                    "notes": f.get("notes", ""),
+                },
+            }
+        )
+    return {"type": "FeatureCollection", "features": geo_feats}
+
+
+def _geojson_to_features(fc: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Convert stored GeoJSON FeatureCollection back into UI feature objects."""
+    if not fc or not isinstance(fc, dict):
+        return []
+    out: List[Dict[str, Any]] = []
+    for feat in fc.get("features") or []:
+        props = feat.get("properties") or {}
+        geom = feat.get("geometry") or {}
+        coords = geom.get("coordinates") if geom.get("type") == "Point" else None
+        out.append(
+            {
+                "type": props.get("type", "water_structure"),
+                "estimated_area_sqm": props.get("estimated_area_sqm", 0.0),
+                "confidence": props.get("confidence", 0.0),
+                "lat": coords[1] if coords and len(coords) >= 2 else None,
+                "lon": coords[0] if coords and len(coords) >= 2 else None,
+                "below_sentinel_100sqm_limit": props.get("below_sentinel_100sqm_limit", False),
+                "notes": props.get("notes", ""),
+            }
+        )
+    return out
+
+
+async def _compute_and_save_watershed(
+    db: Session,
+    field: models.Field,
+    lat: float,
+    lon: float,
+    force_refresh: bool = False,
+) -> models.WatershedSnapshot:
+    """Return DB WatershedSnapshot, refreshing from CoRE Stack / estimator when needed."""
+    snap = (
+        db.query(models.WatershedSnapshot)
+        .filter(models.WatershedSnapshot.field_id == field.id)
+        .first()
+    )
+    coords_changed = (
+        snap is not None
+        and snap.lat is not None
+        and snap.lon is not None
+        and (abs(snap.lat - lat) > 0.001 or abs(snap.lon - lon) > 0.001)
+    )
+    if snap is not None and not force_refresh and not coords_changed:
+        return snap
+
+    settings = get_settings()
     metrics = _estimate_watershed_metrics(lat, lon)
 
-    # Optional live CoRE Stack API lookup when key is configured
     if settings.corestack_api_key:
         try:
             async with httpx.AsyncClient(timeout=8.0) as client:
@@ -98,13 +174,70 @@ async def get_watershed_analytics(
         except Exception as exc:
             logger.warning("CoRE Stack API unreachable (%s), using calibrated fallback", exc)
 
+    if snap is None:
+        snap = models.WatershedSnapshot(field_id=field.id)
+        db.add(snap)
+
+    snap.micro_watershed_id = metrics.get("micro_watershed_id")
+    snap.lat = lat
+    snap.lon = lon
+    snap.fortnightly_runoff_mm = metrics.get("fortnightly_runoff_mm")
+    snap.annual_rainfall_mm = metrics.get("annual_rainfall_mm")
+    snap.drought_incidence_index = metrics.get("drought_incidence_index")
+    snap.drought_risk = metrics.get("drought_risk")
+    snap.land_use_pct = metrics.get("land_use_pct")
+    snap.census_waterbodies_within_5km = metrics.get("census_waterbodies_within_5km")
+    snap.source = metrics.get("source", "calibrated_watershed_fallback")
+    snap.updated_at = datetime.utcnow()
+    db.commit()
+    db.refresh(snap)
+    return snap
+
+
+@router.get("/{field_id}/watershed")
+async def get_watershed_analytics(
+    field_id: int,
+    refresh: bool = Query(default=False, description="Force recompute from CoRE Stack / coordinates"),
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user_optional),
+):
+    """Return DB-persisted micro-watershed analytics, GeoJSON boundary, and saved water features."""
+    field = _owned_field(field_id, user, db)
+    lat, lon = _field_center(field)
+    snap = await _compute_and_save_watershed(db, field, lat, lon, force_refresh=refresh)
+
+    saved_features = _geojson_to_features(snap.water_features_geojson)
+    metrics = {
+        "micro_watershed_id": snap.micro_watershed_id,
+        "fortnightly_runoff_mm": snap.fortnightly_runoff_mm,
+        "annual_rainfall_mm": snap.annual_rainfall_mm,
+        "drought_incidence_index": snap.drought_incidence_index,
+        "drought_risk": snap.drought_risk,
+        "land_use_pct": snap.land_use_pct,
+        "census_waterbodies_within_5km": snap.census_waterbodies_within_5km,
+        "source": snap.source,
+        "persisted_in_db": True,
+        "updated_at": snap.updated_at.isoformat() if snap.updated_at else None,
+    }
+
     return {
         "ok": True,
         "field_id": field.id,
         "field_name": field.name,
+        "crop_type": field.crop_type,
         "lat": lat,
         "lon": lon,
+        "field_polygon": field.polygon,
         "watershed": metrics,
+        "saved_water_structures": {
+            "dug_wells_count": sum(1 for f in saved_features if f.get("type") == "dug_well"),
+            "farm_ponds_count": sum(1 for f in saved_features if f.get("type") == "farm_pond"),
+            "features": saved_features,
+            "water_features_geojson": snap.water_features_geojson,
+            "source": snap.water_features_source,
+        }
+        if saved_features
+        else None,
         "sentinel_resolution_advisory": {
             "sensor": "Sentinel-2 L2A (10m MNDWI)",
             "min_detectable_area_sqm": _SENTINEL_MIN_WATERBODY_SQM,
@@ -115,6 +248,77 @@ async def get_watershed_analytics(
             ),
         },
     }
+
+
+@router.post("/{field_id}/geojson")
+async def save_field_geojson(
+    field_id: int,
+    payload: Dict[str, Any] = Body(...),
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user_optional),
+):
+    """Store a GeoJSON Polygon/Feature/FeatureCollection into Field.polygon & refresh watershed DB snapshot."""
+    field = _owned_field(field_id, user, db)
+    raw_geojson = payload.get("geojson", payload)
+    try:
+        geom = _unwrap_geometry(raw_geojson)
+        min_lon, min_lat, max_lon, max_lat = _geometry_to_bbox(geom)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid GeoJSON geometry: {exc}")
+
+    center_lat = round((min_lat + max_lat) / 2.0, 6)
+    center_lon = round((min_lon + max_lon) / 2.0, 6)
+    field.polygon = geom
+    field.lat = center_lat
+    field.lon = center_lon
+    db.commit()
+    db.refresh(field)
+
+    snap = await _compute_and_save_watershed(db, field, center_lat, center_lon, force_refresh=True)
+    return {
+        "ok": True,
+        "field_id": field.id,
+        "lat": field.lat,
+        "lon": field.lon,
+        "polygon": field.polygon,
+        "micro_watershed_id": snap.micro_watershed_id,
+    }
+
+
+@router.get("/{field_id}/watershed/geojson")
+def export_watershed_geojson(
+    field_id: int,
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user_optional),
+):
+    """Export combined Field Boundary + Detected Water Structures GeoJSON from DB."""
+    field = _owned_field(field_id, user, db)
+    lat, lon = _field_center(field)
+    snap = (
+        db.query(models.WatershedSnapshot)
+        .filter(models.WatershedSnapshot.field_id == field.id)
+        .first()
+    )
+
+    boundary_geom = _unwrap_geometry(field.polygon) if field.polygon else _bbox_around_point(lat, lon)
+    features = [
+        {
+            "type": "Feature",
+            "id": f"field-{field.id}",
+            "geometry": boundary_geom,
+            "properties": {
+                "kind": "field_boundary",
+                "field_id": field.id,
+                "name": field.name,
+                "crop_type": field.crop_type,
+                "micro_watershed_id": snap.micro_watershed_id if snap else None,
+            },
+        }
+    ]
+    if snap and snap.water_features_geojson:
+        features.extend(snap.water_features_geojson.get("features") or [])
+
+    return {"type": "FeatureCollection", "features": features}
 
 
 @router.post("/{field_id}/detect-water-features")
@@ -211,12 +415,22 @@ async def detect_water_features(
     dug_wells = sum(1 for f in features if f.get("type") == "dug_well")
     farm_ponds = sum(1 for f in features if f.get("type") == "farm_pond")
 
+    lat, lon = _field_center(field)
+    snap = await _compute_and_save_watershed(db, field, lat, lon)
+    fc = _features_to_geojson(features, field.id)
+    snap.water_features_geojson = fc
+    snap.water_features_source = source
+    snap.updated_at = datetime.utcnow()
+    db.commit()
+
     return {
         "ok": True,
         "field_id": field.id,
         "dug_wells_count": dug_wells,
         "farm_ponds_count": farm_ponds,
         "features": features,
+        "water_features_geojson": fc,
+        "persisted_in_db": True,
         "sentinel_min_area_sqm": _SENTINEL_MIN_WATERBODY_SQM,
         "source": source,
     }
@@ -358,6 +572,14 @@ async def scan_geolocation_water(
             },
         ]
 
+    lat, lon = _field_center(field)
+    snap = await _compute_and_save_watershed(db, field, lat, lon)
+    fc = _features_to_geojson(features, field.id)
+    snap.water_features_geojson = fc
+    snap.water_features_source = source
+    snap.updated_at = datetime.utcnow()
+    db.commit()
+
     return {
         "ok": True,
         "field_id": field.id,
@@ -368,6 +590,8 @@ async def scan_geolocation_water(
         "dug_wells_count": sum(1 for f in features if f.get("type") == "dug_well"),
         "farm_ponds_count": sum(1 for f in features if f.get("type") == "farm_pond"),
         "features": features,
+        "water_features_geojson": fc,
+        "persisted_in_db": True,
         "sentinel_min_area_sqm": _SENTINEL_MIN_WATERBODY_SQM,
         "source": source,
     }

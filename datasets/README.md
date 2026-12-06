@@ -10,6 +10,10 @@ Training data for the SoilEdge Field System ML pipeline.
 | `ndvi_wheat_NL.csv` | 11,728 | Derive empirical NDVI bands (wheat, Netherlands) |
 | `ndvi_maize_ES.csv` | 53,942 | Derive empirical NDVI bands (maize, Spain) |
 | `ndvi_maize_NL.csv` | 11,757 | Derive empirical NDVI bands (maize, Netherlands) |
+| `Crop_recommendation.csv` | 2,200 | Train NPK + pH + climate crop recommender |
+| `Fertilizer_Prediction.csv` | 99 | IoT moisture/NPK/soil-type fertilizer reference |
+| `Crop_Yield_Fertilizer.csv` | 25,000 | Train NPK + pH fertilizer recommender & fertility yield model |
+| `crop_npk_targets.csv` | 22 | Ideal per-crop N/P/K/pH/moisture baseline targets |
 
 ---
 

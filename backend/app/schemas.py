@@ -111,6 +111,14 @@ class TelemetryIn(BaseModel):
     moisture: Optional[float] = Field(default=None, ge=0, le=100)
     temperature: Optional[float] = Field(default=None, ge=-40, le=80)
     humidity: Optional[float] = Field(default=None, ge=0, le=100)
+    # NPK 7-in-1 RS485 sensor fields
+    soil_temperature: Optional[float] = Field(default=None, ge=-40, le=80)
+    ph: Optional[float] = Field(default=None, ge=0, le=14)
+    ec_dsm: Optional[float] = Field(default=None, ge=0, le=25)
+    ec: Optional[float] = Field(default=None, ge=0, le=25)  # backwards-compat alias
+    nitrogen: Optional[float] = Field(default=None, ge=0, le=2000)
+    phosphorus: Optional[float] = Field(default=None, ge=0, le=2000)
+    potassium: Optional[float] = Field(default=None, ge=0, le=2000)
     # v3.0 new sensor fields
     turbidity_ntu: Optional[float] = Field(default=None, ge=0)
     flow_rate_lpm: Optional[float] = Field(default=None, ge=0)
@@ -128,6 +136,7 @@ class TelemetryAck(BaseModel):
     reading_id: int
     event_id: Optional[int] = None
     field_id: Optional[int] = None
+    fertilizer_override: Optional[bool] = None
 
 
 # ---------------------------------------------------------------------------
@@ -140,6 +149,13 @@ class ReadingOut(BaseModel):
     moisture: Optional[float] = None
     temperature: Optional[float] = None
     humidity: Optional[float] = None
+    # NPK 7-in-1 RS485 sensor fields
+    soil_temperature: Optional[float] = None
+    ph: Optional[float] = None
+    ec_dsm: Optional[float] = None
+    nitrogen: Optional[float] = None
+    phosphorus: Optional[float] = None
+    potassium: Optional[float] = None
     # v3.0 new sensor fields
     turbidity_ntu: Optional[float] = None
     flow_rate_lpm: Optional[float] = None

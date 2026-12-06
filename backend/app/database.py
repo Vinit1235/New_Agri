@@ -41,6 +41,48 @@ def init_db() -> None:
 
     Base.metadata.create_all(bind=engine)
 
+    # Ensure incremental columns exist on pre-existing SQLite DBs
+    if settings.database_url.startswith("sqlite"):
+        with engine.begin() as conn:
+            sr_cols = {
+                row[1]
+                for row in conn.exec_driver_sql("PRAGMA table_info(sensor_readings)").fetchall()
+            }
+            for col in (
+                "humidity",
+                "turbidity_ntu",
+                "flow_rate_lpm",
+                "session_volume_L",
+                "total_volume_L",
+                "soil_temperature",
+                "ph",
+                "ec_dsm",
+                "nitrogen",
+                "phosphorus",
+                "potassium",
+            ):
+                if col not in sr_cols:
+                    conn.exec_driver_sql(f'ALTER TABLE sensor_readings ADD COLUMN "{col}" FLOAT')
+
+            ae_cols = {
+                row[1]
+                for row in conn.exec_driver_sql("PRAGMA table_info(automation_events)").fetchall()
+            }
+            for col in ("flow_rate_lpm", "session_volume_L", "total_volume_L"):
+                if col not in ae_cols:
+                    conn.exec_driver_sql(f'ALTER TABLE automation_events ADD COLUMN "{col}" FLOAT')
+
+            dev_cols = {
+                row[1]
+                for row in conn.exec_driver_sql("PRAGMA table_info(devices)").fetchall()
+            }
+            if "user_id" not in dev_cols:
+                conn.exec_driver_sql('ALTER TABLE devices ADD COLUMN "user_id" INTEGER DEFAULT 1 NOT NULL')
+                conn.exec_driver_sql(
+                    "UPDATE devices SET user_id = COALESCE("
+                    "(SELECT user_id FROM fields WHERE fields.id = devices.field_id), 1)"
+                )
+
     # Ensure default farmer account exists
     db = SessionLocal()
     try:

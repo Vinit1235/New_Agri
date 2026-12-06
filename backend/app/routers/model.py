@@ -17,7 +17,14 @@ from sqlalchemy.orm import Session
 from ..auth import get_current_user, get_current_user_optional
 from ..database import get_db
 from .. import models
-from ..services.soil_model import classify, action_name, derive_pump_fertilizer, model_info
+from ..services.soil_model import (
+    classify,
+    action_name,
+    derive_pump_fertilizer,
+    model_info,
+    recommend_fertilizer,
+    recommend_crop,
+)
 from ..services.weather import get_forecast
 
 router = APIRouter(prefix="/api/model", tags=["model"])
@@ -27,6 +34,12 @@ class ScoreIn(BaseModel):
     temperature: float = Field(..., ge=-40, le=80)
     moisture: float = Field(..., ge=0, le=100)
     humidity: float = Field(default=50.0, ge=0, le=100)
+    ph: Optional[float] = Field(default=None, ge=0, le=14)
+    ec_dsm: Optional[float] = Field(default=None, ge=0, le=25)
+    nitrogen: Optional[float] = Field(default=None, ge=0, le=2000)
+    phosphorus: Optional[float] = Field(default=None, ge=0, le=2000)
+    potassium: Optional[float] = Field(default=None, ge=0, le=2000)
+    crop_type: str = "general"
 
 
 class ScoreOut(BaseModel):
@@ -44,12 +57,18 @@ def info(_user: models.User = Depends(get_current_user)):
 
 @router.post("/score", response_model=ScoreOut)
 def score(payload: ScoreIn, _user: models.User = Depends(get_current_user)):
-    """Re-score a sensor reading through simplified moisture-based logic.
-
-    Returns irrigation decision based on moisture and temperature thresholds.
-    """
-    code = classify(payload.temperature, payload.moisture)
-    pump, fert = derive_pump_fertilizer(code, payload.moisture)
+    """Re-score a sensor reading through the 4-feature CART tree (or moisture fallback)."""
+    code = classify(payload.temperature, payload.moisture, ph=payload.ph, ec_dsm=payload.ec_dsm)
+    pump, fert = derive_pump_fertilizer(
+        code,
+        moisture=payload.moisture,
+        ph=payload.ph,
+        ec_dsm=payload.ec_dsm,
+        nitrogen=payload.nitrogen,
+        phosphorus=payload.phosphorus,
+        potassium=payload.potassium,
+        crop_type=payload.crop_type,
+    )
     return ScoreOut(action=code, action_name=action_name(code), pump=pump, fertilizer=fert)
 
 
@@ -228,4 +247,172 @@ async def field_water_balance(
             crop_type=crop_name,
         )
     )
+
+
+# ---------------------------------------------------------------------------
+# NPK 7-in-1 Fertilizer & Crop Recommendation Endpoints
+# ---------------------------------------------------------------------------
+class FertilizerRecommendIn(BaseModel):
+    nitrogen: float = Field(..., ge=0, le=2000)
+    phosphorus: float = Field(..., ge=0, le=2000)
+    potassium: float = Field(..., ge=0, le=2000)
+    ph: float = Field(default=6.5, ge=0, le=14)
+    ec_dsm: Optional[float] = Field(default=None, ge=0, le=25)
+    moisture: Optional[float] = Field(default=None, ge=0, le=100)
+    temperature: float = Field(default=26.0, ge=-40, le=80)
+    humidity: float = Field(default=60.0, ge=0, le=100)
+    crop_type: str = "general"
+
+
+class CropRecommendIn(BaseModel):
+    nitrogen: float = Field(..., ge=0, le=2000)
+    phosphorus: float = Field(..., ge=0, le=2000)
+    potassium: float = Field(..., ge=0, le=2000)
+    ph: float = Field(default=6.5, ge=0, le=14)
+    temperature: float = Field(default=26.0, ge=-40, le=80)
+    humidity: float = Field(default=60.0, ge=0, le=100)
+    rainfall: float = Field(default=100.0, ge=0, le=1000)
+
+
+@router.post("/fertilizer-recommend")
+def post_fertilizer_recommend(
+    payload: FertilizerRecommendIn,
+    _user: Optional[models.User] = Depends(get_current_user_optional),
+):
+    """Recommend optimal fertilizer & kg/ha dosage from NPK 7-in-1 parameters."""
+    return recommend_fertilizer(
+        nitrogen=payload.nitrogen,
+        phosphorus=payload.phosphorus,
+        potassium=payload.potassium,
+        temperature=payload.temperature,
+        humidity=payload.humidity,
+        ph=payload.ph,
+        moisture=payload.moisture,
+        ec_dsm=payload.ec_dsm,
+        crop_type=payload.crop_type,
+    )
+
+
+@router.get("/fertilizer-recommend/{field_id}")
+def get_field_fertilizer_recommend(
+    field_id: int,
+    crop: Optional[str] = Query(default=None),
+    db: Session = Depends(get_db),
+    user: Optional[models.User] = Depends(get_current_user_optional),
+):
+    """Recommend fertilizer using the latest NPK 7-in-1 reading for a field."""
+    q = db.query(models.Field).filter(models.Field.id == field_id)
+    field = (q.filter(models.Field.user_id == user.id).first() if user else None) or q.first() or db.query(models.Field).first()
+    if not field:
+        raise HTTPException(status_code=404, detail="Field not found")
+
+    reading = (
+        db.query(models.SensorReading)
+        .filter(models.SensorReading.field_id == field.id)
+        .order_by(models.SensorReading.timestamp.desc())
+        .first()
+    )
+    has_npk = bool(
+        reading
+        and reading.nitrogen is not None
+        and reading.phosphorus is not None
+        and reading.potassium is not None
+    )
+    crop_name = crop or field.crop_type or "general"
+    n_val = float(reading.nitrogen) if (reading and reading.nitrogen is not None) else 45.0
+    p_val = float(reading.phosphorus) if (reading and reading.phosphorus is not None) else 28.0
+    k_val = float(reading.potassium) if (reading and reading.potassium is not None) else 35.0
+    ph_val = float(reading.ph) if (reading and reading.ph is not None) else 6.5
+    ec_val = float(reading.ec_dsm) if (reading and reading.ec_dsm is not None) else None
+    moist_val = float(reading.moisture) if (reading and reading.moisture is not None) else 42.0
+    temp_val = float(reading.temperature) if (reading and reading.temperature is not None) else 26.5
+    hum_val = float(reading.humidity) if (reading and reading.humidity is not None) else 60.0
+
+    res = recommend_fertilizer(
+        nitrogen=n_val,
+        phosphorus=p_val,
+        potassium=k_val,
+        temperature=temp_val,
+        humidity=hum_val,
+        ph=ph_val,
+        moisture=moist_val,
+        ec_dsm=ec_val,
+        crop_type=crop_name,
+    )
+    res["field_id"] = field.id
+    res["sensor_backed"] = has_npk
+    res["inputs"] = {
+        "nitrogen": n_val,
+        "phosphorus": p_val,
+        "potassium": k_val,
+        "ph": ph_val,
+        "ec_dsm": ec_val,
+        "moisture": moist_val,
+        "temperature": temp_val,
+        "humidity": hum_val,
+    }
+    return res
+
+
+@router.post("/crop-recommend")
+def post_crop_recommend(
+    payload: CropRecommendIn,
+    _user: Optional[models.User] = Depends(get_current_user_optional),
+):
+    """Recommend best-fit crops for given NPK + pH + climate values."""
+    return recommend_crop(
+        nitrogen=payload.nitrogen,
+        phosphorus=payload.phosphorus,
+        potassium=payload.potassium,
+        temperature=payload.temperature,
+        humidity=payload.humidity,
+        ph=payload.ph,
+        rainfall=payload.rainfall,
+    )
+
+
+@router.get("/crop-recommend/{field_id}")
+def get_field_crop_recommend(
+    field_id: int,
+    rainfall: float = Query(default=100.0, ge=0, le=1000),
+    db: Session = Depends(get_db),
+    user: Optional[models.User] = Depends(get_current_user_optional),
+):
+    """Recommend best-fit crops from a field's latest NPK 7-in-1 reading."""
+    q = db.query(models.Field).filter(models.Field.id == field_id)
+    field = (q.filter(models.Field.user_id == user.id).first() if user else None) or q.first() or db.query(models.Field).first()
+    if not field:
+        raise HTTPException(status_code=404, detail="Field not found")
+
+    reading = (
+        db.query(models.SensorReading)
+        .filter(models.SensorReading.field_id == field.id)
+        .order_by(models.SensorReading.timestamp.desc())
+        .first()
+    )
+    has_npk = bool(
+        reading
+        and reading.nitrogen is not None
+        and reading.phosphorus is not None
+        and reading.potassium is not None
+    )
+    n_val = float(reading.nitrogen) if (reading and reading.nitrogen is not None) else 60.0
+    p_val = float(reading.phosphorus) if (reading and reading.phosphorus is not None) else 40.0
+    k_val = float(reading.potassium) if (reading and reading.potassium is not None) else 40.0
+    ph_val = float(reading.ph) if (reading and reading.ph is not None) else 6.5
+    temp_val = float(reading.temperature) if (reading and reading.temperature is not None) else 26.5
+    hum_val = float(reading.humidity) if (reading and reading.humidity is not None) else 60.0
+
+    res = recommend_crop(
+        nitrogen=n_val,
+        phosphorus=p_val,
+        potassium=k_val,
+        temperature=temp_val,
+        humidity=hum_val,
+        ph=ph_val,
+        rainfall=rainfall,
+    )
+    res["field_id"] = field.id
+    res["sensor_backed"] = has_npk
+    return res
 

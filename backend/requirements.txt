@@ -33,5 +33,9 @@ pyserial==3.5
 
 # --- Satellite imagery processing ---
 rasterio==1.4.1
+# --- Machine Learning (NPK / Crop / Fertilizer) ---
 numpy==1.26.4
+pandas>=2.2.0
+scikit-learn>=1.5.0
+joblib>=1.4.0
 Pillow>=10.4.0

@@ -2059,13 +2059,13 @@
         });
 
         const nutrientLevelCtx = document.getElementById('nutrientLevelChart').getContext('2d');
-        new Chart(nutrientLevelCtx, {
+        const nutrientLevelChart = new Chart(nutrientLevelCtx, {
             type: 'bar',
             data: {
-                labels: ['N', 'P', 'K'],
+                labels: ['N (kg/ha)', 'P (kg/ha)', 'K (kg/ha)'],
                 datasets: [
-                    { label: 'Current', data: [400, 30, 150], backgroundColor: ['#2E7D32', '#F57C00', '#0288D1'], borderRadius: 4 },
-                    { label: 'Optimal', data: [420, 30, 150], backgroundColor: ['rgba(46,125,50,0.2)', 'rgba(245,124,0,0.2)', 'rgba(2,136,209,0.2)'], borderRadius: 4 }
+                    { label: 'Current', data: [400, 18, 180], backgroundColor: ['#2E7D32', '#F57C00', '#0288D1'], borderRadius: 4 },
+                    { label: 'ICAR Optimal', data: [420, 18, 200], backgroundColor: ['rgba(46,125,50,0.2)', 'rgba(245,124,0,0.2)', 'rgba(2,136,209,0.2)'], borderRadius: 4 }
                 ]
             },
             options: {
@@ -2130,6 +2130,11 @@
                 const moisture = data.moisture || 0;
                 const temp = data.temperature || 0;
                 const humidity = data.humidity || 0;
+                const phVal = data.ph != null ? Number(data.ph) : 0;
+                const ecVal = data.ec_dsm != null ? Number(data.ec_dsm) : 0;
+                const nVal = data.nitrogen != null ? Number(data.nitrogen) : null;
+                const pVal = data.phosphorus != null ? Number(data.phosphorus) : null;
+                const kVal = data.potassium != null ? Number(data.potassium) : null;
                 
                 document.getElementById('avgMoisture').textContent = Math.round(moisture) + '%';
                 document.getElementById('avgTemp').textContent = temp + '°C';
@@ -2143,21 +2148,34 @@
                 document.getElementById('healthBar').style.width = Math.min(health, 95) + '%';
                 document.getElementById('ndviValue').textContent = (Math.min(health, 95) / 100).toFixed(2);
 
-                // Fertilizer status based on moisture (safe range: 20-40%)
-                if (moisture < 15 || moisture > 65) {
-                    document.getElementById('fertStatus').textContent = 'Blocked';
+                // Fertilizer status based on moisture + EC salinity + pH (aligned with smart-fertilizer.html)
+                const unsafeEc = (data.ec_dsm != null && Number(data.ec_dsm) >= 2.2);
+                const unsafePh = (data.ph != null && (Number(data.ph) < 5.8 || Number(data.ph) > 7.8));
+                if (moisture < 18 || moisture > 65 || unsafeEc || unsafePh) {
+                    document.getElementById('fertStatus').textContent = unsafeEc ? 'EC Blocked' : (unsafePh ? 'pH Blocked' : 'Blocked');
                     document.getElementById('fertBar').style.width = '10%';
                     document.getElementById('fertBar').style.background = '#E53935';
                 } else {
                     document.getElementById('fertStatus').textContent = 'Safe';
-                    document.getElementById('fertBar').style.width = '40%';
+                    document.getElementById('fertBar').style.width = '75%';
                     document.getElementById('fertBar').style.background = '#0288D1';
                 }
-                try { document.getElementById('ecLevel').textContent = humidity.toFixed(1) + '% RH (Live)'; } catch(e) {}
+                try {
+                    document.getElementById('ecLevel').textContent = data.ec_dsm != null
+                        ? `${Number(data.ec_dsm).toFixed(2)} dS/m · pH ${data.ph != null ? Number(data.ph).toFixed(1) : '--'}`
+                        : `${humidity.toFixed(1)}% RH (Live)`;
+                } catch(e) {}
 
-                updateLiveChart(moisture, temp, humidity, 0);
-                updateNutrientChart(moisture, humidity, temp);
-                updateMiniCharts(moisture, temp, humidity, 0);
+                updateLiveChart(moisture, temp, phVal, ecVal);
+                if (nVal !== null && pVal !== null && kVal !== null) {
+                    const nKgHa = Math.round(nVal * 2.24);
+                    const pKgHa = Math.round(pVal * 2.24);
+                    const kKgHa = Math.round(kVal * 2.24);
+                    updateNutrientChart(nKgHa, pKgHa, kKgHa);
+                } else {
+                    updateNutrientChart(moisture, humidity, temp);
+                    updateMiniCharts(moisture, temp, phVal, ecVal);
+                }
             })
             .catch(console.error);
         }
@@ -2267,8 +2285,8 @@
             data: {
                 labels: ['Nitrogen (N)', 'Phosphorus (P)', 'Potassium (K)'],
                 datasets: [
-                    { label: 'Current Level', data: [400, 30, 150], backgroundColor: ['#2E7D32', '#F57C00', '#0288D1'], borderRadius: 4 },
-                    { label: 'Optimal Range', data: [420, 30, 150], backgroundColor: ['rgba(46,125,50,0.2)', 'rgba(245,124,0,0.2)', 'rgba(2,136,209,0.2)'], borderRadius: 4 }
+                    { label: 'Current Level (kg/ha)', data: [400, 18, 180], backgroundColor: ['#2E7D32', '#F57C00', '#0288D1'], borderRadius: 4 },
+                    { label: 'ICAR Optimal (kg/ha)', data: [420, 18, 200], backgroundColor: ['rgba(46,125,50,0.2)', 'rgba(245,124,0,0.2)', 'rgba(2,136,209,0.2)'], borderRadius: 4 }
                 ]
             },
             options: {
@@ -2281,6 +2299,10 @@
         function updateNutrientChart(nitrogen, phosphorus, potassium) {
             nutrientChart.data.datasets[0].data = [nitrogen, phosphorus, potassium];
             nutrientChart.update();
+            if (typeof nutrientLevelChart !== 'undefined') {
+                nutrientLevelChart.data.datasets[0].data = [nitrogen, phosphorus, potassium];
+                nutrientLevelChart.update();
+            }
         }
 
         // ===== 14. MINI CHARTS =====

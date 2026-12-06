@@ -95,6 +95,8 @@ def current_health(
         cloud_pct=cloud,
         prev_ndvi=None,  # trend handled in refresh; here we just report snapshot
         latest_moisture=reading.moisture if reading else None,
+        latest_ec_dsm=reading.ec_dsm if reading else None,
+        latest_ph=reading.ph if reading else None,
     )
 
     soil_ctx = None
@@ -103,6 +105,12 @@ def current_health(
             "moisture": reading.moisture,
             "temperature": reading.temperature,
             "humidity": reading.humidity,
+            "soil_temperature": reading.soil_temperature,
+            "ph": reading.ph,
+            "ec_dsm": reading.ec_dsm,
+            "nitrogen": reading.nitrogen,
+            "phosphorus": reading.phosphorus,
+            "potassium": reading.potassium,
             "timestamp": reading.timestamp.isoformat(),
         }
 

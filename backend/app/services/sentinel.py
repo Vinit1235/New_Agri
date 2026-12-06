@@ -52,8 +52,27 @@ def _polygon_to_bbox(polygon: dict) -> tuple[float, float, float, float]:
     return min(lons), min(lats), max(lons), max(lats)
 
 
+def _unwrap_geometry(geometry: dict) -> dict:
+    """Unwrap GeoJSON FeatureCollection or Feature into a raw Geometry dict."""
+    if not isinstance(geometry, dict):
+        raise ValueError("Invalid GeoJSON object")
+    gtype = geometry.get("type")
+    if gtype == "FeatureCollection":
+        feats = geometry.get("features") or []
+        if not feats:
+            raise ValueError("Empty GeoJSON FeatureCollection")
+        return _unwrap_geometry(feats[0])
+    if gtype == "Feature":
+        geom = geometry.get("geometry")
+        if not geom:
+            raise ValueError("GeoJSON Feature has no geometry")
+        return _unwrap_geometry(geom)
+    return geometry
+
+
 def _geometry_to_bbox(geometry: dict) -> list[float]:
-    """Convert any GeoJSON geometry to bbox list [minLon, minLat, maxLon, maxLat]."""
+    """Convert any GeoJSON geometry/Feature/FeatureCollection to bbox [minLon, minLat, maxLon, maxLat]."""
+    geometry = _unwrap_geometry(geometry)
     if geometry.get("type") == "Polygon":
         # GeoJSON Polygon - use the outer ring
         coords = geometry["coordinates"][0]

@@ -15,14 +15,18 @@ from ..database import get_db
 
 router = APIRouter(prefix="/api/esp", tags=["esp-schema"])
 
-# Agronomic crop preset defaults
+# Pending remote valve overrides queued by the web UI (in-memory per device_id)
+_PENDING_VALVE_CMD: dict[str, bool] = {}
+
+# Agronomic crop preset defaults (moisture + NPK mg/kg targets)
 CROP_THRESHOLDS = {
-    "tomato": {"min_moisture": 28.0, "target_moisture": 65.0, "max_runtime": 180},
-    "wheat": {"min_moisture": 22.0, "target_moisture": 50.0, "max_runtime": 240},
-    "rice": {"min_moisture": 50.0, "target_moisture": 85.0, "max_runtime": 360},
-    "cotton": {"min_moisture": 20.0, "target_moisture": 45.0, "max_runtime": 180},
-    "sugarcane": {"min_moisture": 35.0, "target_moisture": 70.0, "max_runtime": 300},
-    "general": {"min_moisture": 25.0, "target_moisture": 60.0, "max_runtime": 180},
+    "tomato": {"min_moisture": 28.0, "target_moisture": 65.0, "max_runtime": 180, "min_n": 70, "min_p": 40, "min_k": 40},
+    "wheat": {"min_moisture": 22.0, "target_moisture": 50.0, "max_runtime": 240, "min_n": 70, "min_p": 35, "min_k": 25},
+    "rice": {"min_moisture": 50.0, "target_moisture": 85.0, "max_runtime": 360, "min_n": 60, "min_p": 30, "min_k": 30},
+    "cotton": {"min_moisture": 20.0, "target_moisture": 45.0, "max_runtime": 180, "min_n": 80, "min_p": 30, "min_k": 15},
+    "sugarcane": {"min_moisture": 35.0, "target_moisture": 70.0, "max_runtime": 300, "min_n": 90, "min_p": 40, "min_k": 50},
+    "maize": {"min_moisture": 25.0, "target_moisture": 55.0, "max_runtime": 200, "min_n": 65, "min_p": 30, "min_k": 20},
+    "general": {"min_moisture": 25.0, "target_moisture": 60.0, "max_runtime": 180, "min_n": 60, "min_p": 30, "min_k": 30},
 }
 
 
@@ -84,6 +88,9 @@ def get_esp_schema(
             "max_ec_dsm": 2.5,
             "temp_min_c": 16.0,
             "temp_max_c": 36.0,
+            "min_n_mg_kg": crop_rule["min_n"],
+            "min_p_mg_kg": crop_rule["min_p"],
+            "min_k_mg_kg": crop_rule["min_k"],
         },
         "actuation_rules": {
             "max_pump_runtime_sec": crop_rule["max_runtime"],
@@ -93,12 +100,17 @@ def get_esp_schema(
             "pulse_rest_seconds": 60,
         },
         "hardware_pins": {
-            "moisture_adc_pin": 32,
-            "soil_power_pin": 25,
+            "moisture_adc_pin": 35,
+            "dht_pin": 4,
             "pump_relay_pin": 23,
             "fertilizer_valve_pin": 22,
             "flow_sensor_pin": 27,
             "turbidity_pin": 34,
+            "rs485_rx_pin": 16,
+            "rs485_tx_pin": 17,
+            "rs485_re_pin": 18,
+            "rs485_de_pin": 19,
+            "rs485_baud": 4800,
             "adc_dry_reading": 3300,
             "adc_wet_reading": 1400,
         },
@@ -106,6 +118,9 @@ def get_esp_schema(
             "check_interval_sec": 10,
             "telemetry_publish_interval_sec": 5,
             "schema_checksum": checksum,
+        },
+        "remote_actuation": {
+            "fertilizer_override": _PENDING_VALVE_CMD.get(device.device_id if device else "esp32-01"),
         },
     }
 
@@ -128,6 +143,18 @@ async def ingest_esp_telemetry(
         raise HTTPException(status_code=400, detail="Invalid JSON body")
 
     device_id_str = body.get("device_id") or "esp32-01"
+
+    # Handle remote actuation dispatch from frontend UI (without creating fake sensor rows)
+    if body.get("command") in ("valve_on", "valve_off") or "valve_active" in body:
+        desired = body.get("command") == "valve_on" if "command" in body else bool(body.get("valve_active"))
+        _PENDING_VALVE_CMD[device_id_str] = desired
+        return {
+            "ok": True,
+            "queued": True,
+            "device_id": device_id_str,
+            "fertilizer_override": desired,
+        }
+
     dev = db.query(models.Device).filter(models.Device.device_id == device_id_str).first()
     if not dev:
         dev = db.query(models.Device).filter(models.Device.device_id.like("%esp%")).first()
@@ -136,10 +163,17 @@ async def ingest_esp_telemetry(
     field_id = dev.field_id if (dev and dev.field_id) else 1
 
     now = datetime.utcnow()
+    ec_val = body.get("ec_dsm") if body.get("ec_dsm") is not None else body.get("ec")
     reading = models.SensorReading(
         moisture=body.get("moisture"),
         temperature=body.get("temperature"),
         humidity=body.get("humidity"),
+        soil_temperature=body.get("soil_temperature"),
+        ph=body.get("ph"),
+        ec_dsm=ec_val,
+        nitrogen=body.get("nitrogen"),
+        phosphorus=body.get("phosphorus"),
+        potassium=body.get("potassium"),
         turbidity_ntu=body.get("turbidity_ntu"),
         flow_rate_lpm=body.get("flow_rate_lpm"),
         session_volume_L=body.get("session_volume_L"),
@@ -176,12 +210,14 @@ async def ingest_esp_telemetry(
         dev.last_seen = now
     db.commit()
 
+    pending_valve = _PENDING_VALVE_CMD.pop(device_id_str, None)
     return {
         "ok": True,
         "status": "REAL HARDWARE ONLINE",
         "reading_id": reading.id,
         "device_id": device_id_str,
         "field_id": field_id,
+        "fertilizer_override": pending_valve,
     }
 
 

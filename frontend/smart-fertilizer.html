@@ -617,7 +617,7 @@
                 <div class="dashboard-header">
                     <div>
                         <span class="title"><i class="fas fa-wifi"></i> Sensor Dashboard</span>
-                        <span style="font-size:13px;color:#888;margin-left:12px;">Field #1 - Wheat</span>
+                        <span id="activeFieldLabel" style="font-size:13px;color:#888;margin-left:12px;">Field #1</span>
                     </div>
                     <div class="status">
                         <span class="dot"></span>
@@ -641,7 +641,23 @@
                         <div class="bar"><div class="fill" id="tempBar" style="width:0%;background:#F57C00;"></div></div>
                         <span class="status-badge status-good" id="tempStatus">● Normal</span>
                     </div>
-                                        <!-- Water Clarity / Turbidity (Replaced Fake pH) -->
+                    <!-- Soil pH (NPK 7-in-1) -->
+                    <div class="sensor-card">
+                        <span class="icon">🧪</span>
+                        <div class="name">Soil pH</div>
+                        <div class="value"><span id="phValue">N/A</span><span class="unit"> pH</span></div>
+                        <div class="bar"><div class="fill" id="phBar" style="width:0%;background:#0288D1;"></div></div>
+                        <span class="status-badge status-good" id="phStatus">Not measured</span>
+                    </div>
+                    <!-- Soil EC (NPK 7-in-1) -->
+                    <div class="sensor-card">
+                        <span class="icon">⚡</span>
+                        <div class="name">EC (Salinity)</div>
+                        <div class="value"><span id="ecValue">N/A</span><span class="unit"> dS/m</span></div>
+                        <div class="bar"><div class="fill" id="ecBar" style="width:0%;background:#E53935;"></div></div>
+                        <span class="status-badge status-good" id="ecStatus">Not measured</span>
+                    </div>
+                    <!-- Water Clarity / Turbidity -->
                     <div class="sensor-card">
                         <span class="icon"><i class="fas fa-water" style="color:#0288d1;"></i></span>
                         <div class="name">Water Clarity (Turbidity)</div>
@@ -649,7 +665,7 @@
                         <div class="bar"><div class="fill" id="turbBar" style="width:25%;background:#0288D1;"></div></div>
                         <span class="status-badge status-good" id="turbStatus">🟢 Pure Water (Safe)</span>
                     </div>
-                    <!-- Vapor Pressure Deficit / Transpiration (Replaced Fake EC) -->
+                    <!-- Vapor Pressure Deficit / Transpiration -->
                     <div class="sensor-card">
                         <span class="icon"><i class="fas fa-wind" style="color:#10b981;"></i></span>
                         <div class="name">VPD Transpiration Stress</div>
@@ -710,7 +726,29 @@
             <div class="section-header">
                 <span class="section-badge"><i class="fas fa-flask"></i> Recommendations</span>
                 <h2 class="section-title">Fertilizer <span class="highlight">Recommendations</span></h2>
-                <p class="section-subtitle">Personalized fertilizer recommendations based on your soil analysis</p>
+                <p class="section-subtitle">Personalized fertilizer recommendations based on your soil analysis · <strong id="npkEstimateLabel" style="color:#2E7D32;">Estimated via Soil Stage Rules</strong></p>
+            </div>
+
+            <!-- Current Soil NPK Status Cards -->
+            <div class="recommendation-grid" style="margin-bottom:26px;">
+                <div class="recommendation-card" id="nStatusBox">
+                    <div class="fertilizer-name">Nitrogen (N) Level</div>
+                    <div class="amount" style="font-size:22px;"><span id="nCurrentLevel">-- kg/ha</span></div>
+                    <div id="nStatusTitle" style="font-weight:700;font-size:14px;margin:6px 0;">⏳ Reading...</div>
+                    <div id="nStatusDesc" class="details">Waiting for soil sensor telemetry.</div>
+                </div>
+                <div class="recommendation-card" id="pStatusBox">
+                    <div class="fertilizer-name">Phosphorus (P) Level</div>
+                    <div class="amount" style="font-size:22px;"><span id="pCurrentLevel">-- kg/ha</span></div>
+                    <div id="pStatusTitle" style="font-weight:700;font-size:14px;margin:6px 0;">⏳ Reading...</div>
+                    <div id="pStatusDesc" class="details">Waiting for soil sensor telemetry.</div>
+                </div>
+                <div class="recommendation-card" id="kStatusBox">
+                    <div class="fertilizer-name">Potassium (K) Level</div>
+                    <div class="amount" style="font-size:22px;"><span id="kCurrentLevel">-- kg/ha</span></div>
+                    <div id="kStatusTitle" style="font-weight:700;font-size:14px;margin:6px 0;">⏳ Reading...</div>
+                    <div id="kStatusDesc" class="details">Waiting for soil sensor telemetry.</div>
+                </div>
             </div>
 
             <div class="recommendation-grid">
@@ -1184,14 +1222,17 @@
             document.getElementById('toastNotification').classList.remove('show');
         }
 
-        // ===== 5. SENSOR DATA =====
+        // ===== 5. SENSOR DATA & ICAR SOIL HEALTH CARD METRICS =====
         let dataPointCount = 0;
-        let nLevel = 420, pLevel = 32, kLevel = 155;
+        let nLevel = 420, pLevel = 18, kLevel = 180;
+        let nRawPpm = null, pRawPpm = null, kRawPpm = null;
+        let activeDeviceId = 'esp32-01';
         let moisture = 55, temperature = 26, ph = null, ec = null;
         let turbidityNtu = null, flowRateLpm = null, sessionVolumeL = null, totalVolumeL = null;
+        // ICAR Soil Health Card (SHC) optimal bands in kg/ha (1 mg/kg ≈ 2.24 kg/ha)
         const nOptimal = { min: 280, max: 560 };
-        const pOptimal = { min: 20, max: 40 };
-        const kOptimal = { min: 120, max: 180 };
+        const pOptimal = { min: 10, max: 25 };
+        const kOptimal = { min: 120, max: 280 };
 
         function getRandomValue(min, max) {
             return Math.round((Math.random() * (max - min) + min) * 10) / 10;
@@ -1199,123 +1240,227 @@
 
         let activeFieldId = typeof currentFieldId === 'function' ? currentFieldId() : 1;
 
-        function updateSensorData() {
-            const token = getToken();
-            if (!token) {
-                window.location.href = 'login.html';
-                return;
+        function getSafeHeaders() {
+            return (typeof getToken === 'function' && getToken())
+                ? authHeaders()
+                : { 'Content-Type': 'application/json' };
+        }
+
+        async function syncActiveFieldInfo() {
+            activeFieldId = typeof currentFieldId === 'function' ? currentFieldId() : 1;
+            const labelEl = document.getElementById('activeFieldLabel');
+            try {
+                const res = await fetch(`${API_BASE}/api/fields`, { headers: getSafeHeaders() });
+                if (res.ok) {
+                    const fields = await res.json();
+                    const match = fields.find(f => Number(f.id) === Number(activeFieldId)) || fields[0];
+                    if (match) {
+                        activeFieldId = match.id;
+                        if (labelEl) labelEl.textContent = `Field #${match.id} - ${match.name} (${match.crop_type})`;
+                        const capCrop = match.crop_type ? (match.crop_type.charAt(0).toUpperCase() + match.crop_type.slice(1).toLowerCase()) : 'Tomato';
+                        if (FERT_CROP_DATABASE[capCrop]) {
+                            currentFertCrop = capCrop;
+                            localStorage.setItem('selected_crop', capCrop);
+                            syncFertCropUI(ec !== null ? ec : 1.4);
+                        }
+                        return;
+                    }
+                }
+            } catch (e) {}
+            if (labelEl) labelEl.textContent = `Field #${activeFieldId}`;
+        }
+
+        function applyTelemetrySnapshot(data) {
+            if (!data) return;
+            dataPointCount++;
+            if (data.device_id) activeDeviceId = data.device_id;
+
+            let humidity = 62.0;
+            if (typeof data.moisture === 'number' && !data.detail) {
+                moisture = Math.round(data.moisture * 10) / 10;
+                temperature = Math.round((data.temperature ?? 27.5) * 10) / 10;
+                humidity = Math.round((data.humidity ?? 62.0) * 10) / 10;
+            } else {
+                moisture = 43.5;
+                temperature = 27.5;
+            }
+            ph = (data.ph != null) ? Number(data.ph) : null;
+            ec = (data.ec_dsm != null) ? Number(data.ec_dsm) : null;
+            turbidityNtu = data.turbidity_ntu ?? null;
+            flowRateLpm = data.flow_rate_lpm ?? null;
+            sessionVolumeL = data.session_volume_L ?? null;
+            totalVolumeL = data.total_volume_L ?? null;
+
+            const hasLiveNpk = (data.nitrogen != null && data.phosphorus != null && data.potassium != null);
+            if (hasLiveNpk) {
+                nRawPpm = Math.round(Number(data.nitrogen));
+                pRawPpm = Math.round(Number(data.phosphorus));
+                kRawPpm = Math.round(Number(data.potassium));
+                // Convert mg/kg (ppm) from RS485 probe -> ICAR Soil Health Card kg/ha (x 2.24)
+                nLevel = Math.round(nRawPpm * 2.24);
+                pLevel = Math.round(pRawPpm * 2.24);
+                kLevel = Math.round(kRawPpm * 2.24);
+            } else {
+                nRawPpm = null; pRawPpm = null; kRawPpm = null;
+                nLevel = Math.max(200, Math.min(600, Math.round(350 + (moisture / 100) * 150 + (temperature / 40) * 80)));
+                pLevel = Math.max(10, Math.min(35, Math.round(12 + (humidity / 100) * 10 + (moisture / 100) * 6)));
+                kLevel = Math.max(100, Math.min(260, Math.round(140 + (temperature / 40) * 60 + (moisture / 100) * 40)));
             }
 
-            fetch(`${API_BASE}/api/fields/${activeFieldId}/readings/latest`, {
-                headers: authHeaders()
-            })
-            .then(r => r.json())
-            .then(data => {
-                if (!data) return;
+            // Moisture & Temperature cards
+            document.getElementById('moistureValue').textContent = moisture;
+            document.getElementById('moistureBar').style.width = Math.min(100, moisture) + '%';
+            updateStatus('moistureStatus', moisture, 25, 70);
 
-                dataPointCount++;
+            document.getElementById('tempValue').textContent = temperature;
+            document.getElementById('tempBar').style.width = Math.max(0, Math.min(100, ((temperature - 10) / 35 * 100))) + '%';
+            updateStatus('tempStatus', temperature, 18, 34);
 
-                // Update sensor values from real v3 telemetry
-                if (data && typeof data.moisture === 'number' && !data.detail) {
-                    moisture = Math.round(data.moisture * 10) / 10;
-                    temperature = Math.round((data.temperature || 27.5) * 10) / 10;
-                    humidity = Math.round((data.humidity || 62.0) * 10) / 10;
-                } else {
-                    moisture = 43.5;
-                    temperature = 27.5;
-                    humidity = 62.0;
-                }
-                turbidityNtu = data.turbidity_ntu || null;
-                flowRateLpm = data.flow_rate_lpm || null;
-                sessionVolumeL = data.session_volume_L || null;
-                totalVolumeL = data.total_volume_L || null;
+            // Soil pH (ICAR Neutral/Safe: 6.0 - 7.5)
+            document.getElementById('phValue').textContent = ph !== null ? ph.toFixed(2) : 'N/A';
+            const phPercent = ph !== null ? ((ph - 3) / 6 * 100) : 0;
+            document.getElementById('phBar').style.width = Math.max(0, Math.min(phPercent, 100)) + '%';
+            if (ph !== null) updateStatus('phStatus', ph, 6.0, 7.5);
+            else {
+                document.getElementById('phStatus').textContent = 'Not measured';
+                document.getElementById('phStatus').style.color = '#64748b';
+            }
 
-                // NPK estimated via soil stage rules (clearly labeled as estimate, not sensor)
-                nLevel = Math.max(200, Math.min(600, Math.round(350 + (moisture / 100) * 150 + (temperature / 40) * 80)));
-                pLevel = Math.max(15, Math.min(50, Math.round(25 + (humidity / 100) * 15 + (moisture / 100) * 10)));
-                kLevel = Math.max(100, Math.min(220, Math.round(140 + (temperature / 40) * 60 + (moisture / 100) * 40)));
+            // Soil EC (ICAR Safe <1.0, Critical germination 1.0-2.0, Saline >=2.0)
+            document.getElementById('ecValue').textContent = ec !== null ? ec.toFixed(2) : 'N/A';
+            const ecPercent = ec !== null ? (ec / 4.5 * 100) : 0;
+            document.getElementById('ecBar').style.width = Math.max(0, Math.min(ecPercent, 100)) + '%';
+            if (ec !== null) {
+                const ecBadge = document.getElementById('ecStatus');
+                if (ec >= 4.0) { ecBadge.className = 'status-badge status-danger'; ecBadge.textContent = '🔴 High Salinity'; }
+                else if (ec >= 2.0) { ecBadge.className = 'status-badge status-warning'; ecBadge.textContent = '⚠️ Saline'; }
+                else if (ec >= 1.0) { ecBadge.className = 'status-badge status-good'; ecBadge.textContent = '● Moderate'; }
+                else { ecBadge.className = 'status-badge status-good'; ecBadge.textContent = '✅ Normal'; }
+                evaluateSalinityInterlock(ec, getActiveFertCropRule());
+            } else {
+                document.getElementById('ecStatus').textContent = 'Not measured';
+                document.getElementById('ecStatus').style.color = '#64748b';
+            }
 
-                // Update sensor cards
-                document.getElementById('moistureValue').textContent = moisture;
-                document.getElementById('moistureBar').style.width = moisture + '%';
-                updateStatus('moistureStatus', moisture, 30, 70);
+            // Turbidity (matches #turbValue / #turbBar / #turbStatus)
+            const turbVal = turbidityNtu !== null ? Number(turbidityNtu) : 12.5;
+            const turbEl = document.getElementById('turbValue');
+            if (turbEl) turbEl.textContent = turbVal.toFixed(1);
+            const turbBarEl = document.getElementById('turbBar');
+            if (turbBarEl) turbBarEl.style.width = Math.min(100, (turbVal / 300) * 100) + '%';
+            const turbStEl = document.getElementById('turbStatus');
+            if (turbStEl) {
+                if (turbVal < 15) { turbStEl.className = 'status-badge status-good'; turbStEl.textContent = '🟢 Clear Water'; }
+                else if (turbVal < 200) { turbStEl.className = 'status-badge status-warning'; turbStEl.textContent = '⚠️ Slightly Turbid'; }
+                else { turbStEl.className = 'status-badge status-danger'; turbStEl.textContent = '🔴 High Sediment'; }
+            }
 
-                document.getElementById('tempValue').textContent = temperature;
-                document.getElementById('tempBar').style.width = ((temperature - 10) / 35 * 100) + '%';
-                updateStatus('tempStatus', temperature, 20, 32);
+            // VPD Transpiration Stress (calculated from Temperature + Humidity)
+            const svp = 0.61078 * Math.exp((17.27 * temperature) / (temperature + 237.3));
+            const vpd = Math.max(0, svp * (1 - humidity / 100));
+            const vpdEl = document.getElementById('vpdValue');
+            if (vpdEl) vpdEl.textContent = vpd.toFixed(2);
+            const vpdBarEl = document.getElementById('vpdBar');
+            if (vpdBarEl) vpdBarEl.style.width = Math.min(100, (vpd / 2.5) * 100) + '%';
+            const vpdStEl = document.getElementById('vpdStatus');
+            if (vpdStEl) {
+                if (vpd >= 0.4 && vpd <= 1.2) { vpdStEl.className = 'status-badge status-good'; vpdStEl.textContent = '🟢 Optimal Uptake'; }
+                else if (vpd <= 1.6) { vpdStEl.className = 'status-badge status-warning'; vpdStEl.textContent = '⚠️ Mild Stress'; }
+                else { vpdStEl.className = 'status-badge status-danger'; vpdStEl.textContent = '🔴 High VPD Stress'; }
+            }
 
-                // pH / EC not measured by v3 hardware — show N/A
-                document.getElementById('phValue').textContent = ph !== null ? ph.toFixed(1) : 'N/A';
-                const phPercent = ph !== null ? ((ph - 4) / 5 * 100) : 0;
-                document.getElementById('phBar').style.width = Math.min(phPercent, 100) + '%';
-                if (ph !== null) updateStatus('phStatus', ph, 6.0, 7.5);
-                else {
-                    document.getElementById('phStatus').textContent = 'Not measured';
-                    document.getElementById('phStatus').style.color = '#64748b';
-                }
+            // Stats
+            document.getElementById('dataPoints').textContent = dataPointCount;
+            const ecPenalty = ec !== null ? Math.min(1, ec / 5) : 0;
+            const health = Math.round(60 + (moisture / 100) * 30 + (1 - ecPenalty) * 10);
+            document.getElementById('fieldHealth').textContent = Math.min(98, Math.max(10, health)) + '%';
 
-                document.getElementById('ecValue').textContent = ec !== null ? ec.toFixed(1) : 'N/A';
-                const ecPercent = ec !== null ? (ec / 5 * 100) : 0;
-                document.getElementById('ecBar').style.width = Math.min(ecPercent, 100) + '%';
-                if (ec !== null) updateStatus('ecStatus', ec, 0.5, 2.5);
-                else {
-                    document.getElementById('ecStatus').textContent = 'Not measured';
-                    document.getElementById('ecStatus').style.color = '#64748b';
-                }
+            // Update nutrient levels in kg/ha (+ raw mg/kg when NPK probe is live)
+            document.getElementById('nCurrentLevel').textContent = hasLiveNpk ? `${nLevel} kg/ha (${nRawPpm} mg/kg)` : `${nLevel} kg/ha`;
+            document.getElementById('pCurrentLevel').textContent = hasLiveNpk ? `${pLevel} kg/ha (${pRawPpm} mg/kg)` : `${pLevel} kg/ha`;
+            document.getElementById('kCurrentLevel').textContent = hasLiveNpk ? `${kLevel} kg/ha (${kRawPpm} mg/kg)` : `${kLevel} kg/ha`;
 
-                // Update water clarity / flow / volume (real v3 telemetry)
-                const tEl = document.getElementById('turbidityValue');
-                if (tEl && turbidityNtu !== null) tEl.textContent = turbidityNtu.toFixed(1);
-                const fEl = document.getElementById('flowRateValue');
-                if (fEl && flowRateLpm !== null) fEl.textContent = flowRateLpm.toFixed(2);
-                const sEl = document.getElementById('sessionVolumeValue');
-                if (sEl && sessionVolumeL !== null) sEl.textContent = sessionVolumeL.toFixed(2);
-                const totEl = document.getElementById('totalVolumeValue');
-                if (totEl && totalVolumeL !== null) totEl.textContent = totalVolumeL.toFixed(1);
+            const sensorInfoEl = document.getElementById('sensorInfo');
+            if (sensorInfoEl && !hasLiveNpk) {
+                sensorInfoEl.textContent = 'DHT11 + Moisture online (NPK estimated via soil stage rules)';
+            }
 
-                // Update stats
-                document.getElementById('dataPoints').textContent = dataPointCount;
-                const ecForHealth = ec !== null ? ec / 5 : 0;
-                const health = Math.round(60 + (moisture / 100) * 30 + (1 - ecForHealth) * 10);
-                document.getElementById('fieldHealth').textContent = Math.min(health, 98) + '%';
+            const estLabel = document.getElementById('npkEstimateLabel');
+            if (estLabel) estLabel.textContent = hasLiveNpk ? 'Live NPK 7-in-1 Sensor (RS485 → kg/ha)' : 'Estimated via Soil Stage Rules';
 
-                // Update nutrient status (estimated — label clearly in the UI)
-                document.getElementById('nCurrentLevel').textContent = nLevel + ' kg/ha';
-                document.getElementById('pCurrentLevel').textContent = pLevel + ' kg/ha';
-                document.getElementById('kCurrentLevel').textContent = kLevel + ' kg/ha';
+            // Update status boxes & badges in ICAR kg/ha units
+            updateNutrientStatus('nStatusBox', 'nStatusTitle', 'nStatusDesc', nLevel, nOptimal, 'Nitrogen');
+            updateNutrientStatus('pStatusBox', 'pStatusTitle', 'pStatusDesc', pLevel, pOptimal, 'Phosphorus');
+            updateNutrientStatus('kStatusBox', 'kStatusTitle', 'kStatusDesc', kLevel, kOptimal, 'Potassium');
 
-                // Label NPK as estimated
-                const estLabel = document.getElementById('npkEstimateLabel');
-                if (estLabel) estLabel.textContent = 'Estimated via Soil Stage Rules';
-
-                // Update nutrient status boxes
-                updateNutrientStatus('nStatusBox', 'nStatusTitle', 'nStatusDesc', nLevel, nOptimal, 'Nitrogen');
-                updateNutrientStatus('pStatusBox', 'pStatusTitle', 'pStatusDesc', pLevel, pOptimal, 'Phosphorus');
-                updateNutrientStatus('kStatusBox', 'kStatusTitle', 'kStatusDesc', kLevel, kOptimal, 'Potassium');
-
-                // Update fertilizer amounts
+            if (hasLiveNpk) {
+                fetch(`${API_BASE}/api/model/fertilizer-recommend/${activeFieldId}?crop=${encodeURIComponent(currentFertCrop)}`, { headers: getSafeHeaders() })
+                    .then(r => r.ok ? r.json() : null)
+                    .then(rec => {
+                        if (!rec || !rec.dosage_kg_ha) return;
+                        const u = Math.round(rec.dosage_kg_ha.urea || 0);
+                        const d = Math.round(rec.dosage_kg_ha.dap || 0);
+                        const m = Math.round(rec.dosage_kg_ha.mop || 0);
+                        document.getElementById('nFertAmount').textContent = u;
+                        document.getElementById('pFertAmount').textContent = d;
+                        document.getElementById('kFertAmount').textContent = m;
+                        document.getElementById('npkTotal').textContent = u + d + m;
+                        updateStatusBadge('nStatusBadge', nLevel, nOptimal);
+                        updateStatusBadge('pStatusBadge', pLevel, pOptimal);
+                        updateStatusBadge('kStatusBadge', kLevel, kOptimal);
+                        const adv = Array.isArray(rec.advisories) && rec.advisories.length ? rec.advisories[0] : '';
+                        document.getElementById('nDetails').innerHTML = `<strong>🤖 ML Model (${rec.recommended_fertilizer}):</strong><br>Urea needed: <strong>${u} kg/ha</strong> (${Math.round((rec.confidence || 0) * 100)}% confidence).<br>${adv}`;
+                        document.getElementById('pDetails').innerHTML = `<strong>🤖 Crop Target (${rec.crop_type}):</strong><br>DAP needed: <strong>${d} kg/ha</strong> (Target P: ${rec.target_npk_mg_kg?.P ?? 45} mg/kg).`;
+                        document.getElementById('kDetails').innerHTML = `<strong>🤖 Potash Dosage:</strong><br>MOP needed: <strong>${m} kg/ha</strong> (Target K: ${rec.target_npk_mg_kg?.K ?? 45} mg/kg).`;
+                        if (rec.recommended_fertilizer && sensorInfoEl) {
+                            sensorInfoEl.textContent = `Live NPK 7-in-1 · ML Recommendation: ${rec.recommended_fertilizer} (${Math.round((rec.confidence || 0) * 100)}% confidence)`;
+                        }
+                    })
+                    .catch(() => updateFertilizerAmounts());
+            } else {
                 updateFertilizerAmounts();
+            }
 
-                // Update nutrient status text
-                if (nLevel >= nOptimal.min && nLevel <= nOptimal.max && 
-                    pLevel >= pOptimal.min && pLevel <= pOptimal.max && 
-                    kLevel >= kOptimal.min && kLevel <= kOptimal.max) {
-                    document.getElementById('nutrientStatus').textContent = '✅ Balanced';
-                    document.getElementById('nutrientStatus').style.color = '#2E7D32';
-                } else {
-                    document.getElementById('nutrientStatus').textContent = '⚠️ Needs Attention';
-                    document.getElementById('nutrientStatus').style.color = '#F57C00';
-                }
+            if (nLevel >= nOptimal.min && nLevel <= nOptimal.max &&
+                pLevel >= pOptimal.min && pLevel <= pOptimal.max &&
+                kLevel >= kOptimal.min && kLevel <= kOptimal.max) {
+                document.getElementById('nutrientStatus').textContent = '✅ Balanced';
+                document.getElementById('nutrientStatus').style.color = '#2E7D32';
+            } else {
+                document.getElementById('nutrientStatus').textContent = '⚠️ Needs Attention';
+                document.getElementById('nutrientStatus').style.color = '#F57C00';
+            }
 
-                // Update time
-                const now = new Date();
-                document.getElementById('updateTime').textContent = now.toLocaleTimeString();
+            document.getElementById('updateTime').textContent = new Date().toLocaleTimeString();
+            updateNutrientChart();
+            updateNutrientDistChart();
+        }
 
-                // Update charts
-                updateNutrientChart();
-                updateNutrientDistChart();
+        function updateSensorData() {
+            activeFieldId = typeof currentFieldId === 'function' ? currentFieldId() : activeFieldId;
+            fetch(`${API_BASE}/api/fields/${activeFieldId}/readings/latest`, {
+                headers: getSafeHeaders()
             })
+            .then(r => r.ok ? r.json() : null)
+            .then(data => { if (data) applyTelemetrySnapshot(data); })
             .catch(console.error);
+        }
+
+        let fertLiveWs = null;
+        function connectFertWebSocket() {
+            const token = typeof getToken === 'function' ? getToken() : null;
+            if (!token) return;
+            try {
+                if (fertLiveWs) fertLiveWs.close();
+                const wsBase = API_BASE.replace(/^http/, 'ws');
+                fertLiveWs = new WebSocket(`${wsBase}/api/ws/fields/${activeFieldId}/live?token=${encodeURIComponent(token)}`);
+                fertLiveWs.onmessage = (evt) => {
+                    try {
+                        const msg = JSON.parse(evt.data);
+                        if (msg.type === 'telemetry') applyTelemetrySnapshot(msg);
+                    } catch (e) {}
+                };
+            } catch (e) {}
         }
 
         function updateStatus(elementId, value, minGood, maxGood) {
@@ -1496,7 +1641,10 @@
         }
 
         // ===== 7. INITIALIZE =====
-        updateSensorData();
+        syncActiveFieldInfo().then(() => {
+            updateSensorData();
+            connectFertWebSocket();
+        });
         setInterval(updateSensorData, 2000);
 
         // ===== 8. CONSOLE =====
@@ -1648,12 +1796,12 @@
                 showToast(`🛑 Fertilizer Solenoid Closed (GPIO 22 HIGH)`);
             }
 
-            // Send actual actuation command to backend
+            // Send actual actuation command to backend (relayed to ESP32 over WiFi)
             fetch(`${API_BASE}/api/esp/telemetry`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-ESP-TOKEN': 'esp32-secret-auth-token-123' },
+                headers: { 'Content-Type': 'application/json', 'X-ESP-TOKEN': 'soiledge_sec_esp32_token_981e80ce' },
                 body: JSON.stringify({
-                    device_id: 'ESP32-SOIL-01',
+                    device_id: activeDeviceId || 'esp32-01',
                     valve_active: open,
                     command: open ? 'valve_on' : 'valve_off',
                     duration_sec: 60
@@ -1662,7 +1810,7 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
-            syncFertCropUI(1.4);
+            syncFertCropUI(ec !== null ? ec : 1.4);
         });
 
     </script>

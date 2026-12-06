@@ -83,6 +83,9 @@
     .scard.volume::before{background:linear-gradient(90deg,#a78bfa,#10b981)}
     .scard.turbidity::before{background:linear-gradient(90deg,#10b981,#f59e0b)}
     .scard.pump::before{background:linear-gradient(90deg,#ef4444,#f59e0b)}
+    .scard.ph::before{background:linear-gradient(90deg,#38bdf8,#818cf8)}
+    .scard.ec::before{background:linear-gradient(90deg,#f59e0b,#ef4444)}
+    .scard.npk::before{background:linear-gradient(90deg,#10b981,#22d3ee)}
     .sc-label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:7px}
     .sc-val{font-size:32px;font-weight:800;line-height:1;color:var(--text)}
     .sc-unit{font-size:14px;font-weight:500;color:var(--muted);margin-left:3px}
@@ -259,10 +262,45 @@
     </div>
     <!-- Pump Status -->
     <div class="scard pump">
-      <div class="sc-label"><i class="fa-solid fa-water-ladder"></i> Pump / Relay</div>
+      <div class="sc-label"><i class="fa-solid fa-water-ladder"></i> Pump / Valve</div>
       <div class="sc-val" id="vPump" style="font-size:22px">--</div>
       <div id="bdgPump" class="badge badge-muted" style="margin-top:8px">—</div>
-      <div class="sc-sub" id="subPump">GPIO26</div>
+      <div class="sc-sub" id="subPump">K1 GPIO23 · K2 GPIO22</div>
+    </div>
+    <!-- Soil pH (NPK 7-in-1) -->
+    <div class="scard ph">
+      <div class="sc-label"><i class="fa-solid fa-flask"></i> Soil pH</div>
+      <div><span class="sc-val" id="vPh">--</span><span class="sc-unit">pH</span></div>
+      <div class="bar-wrap"><div class="bar-fill" id="bPh" style="width:0%;background:linear-gradient(90deg,#f59e0b,#10b981,#3b82f6)"></div></div>
+      <div id="bdgPh" class="badge badge-muted" style="margin-top:8px">RS485 7-in-1</div>
+    </div>
+    <!-- Soil EC (NPK 7-in-1) -->
+    <div class="scard ec">
+      <div class="sc-label"><i class="fa-solid fa-bolt"></i> Soil EC (Salinity)</div>
+      <div><span class="sc-val" id="vEc">--</span><span class="sc-unit">dS/m</span></div>
+      <div class="bar-wrap"><div class="bar-fill" id="bEc" style="width:0%;background:linear-gradient(90deg,#10b981,#ef4444)"></div></div>
+      <div id="bdgEc" class="badge badge-muted" style="margin-top:8px">RS485 7-in-1</div>
+    </div>
+    <!-- Nitrogen (N) -->
+    <div class="scard npk">
+      <div class="sc-label"><i class="fa-solid fa-leaf"></i> Nitrogen (N)</div>
+      <div><span class="sc-val" id="vNitrogen">--</span><span class="sc-unit">mg/kg</span></div>
+      <div class="bar-wrap"><div class="bar-fill" id="bNitrogen" style="width:0%;background:#10b981"></div></div>
+      <div class="sc-sub" id="subN">RS485 GPIO16/17/18</div>
+    </div>
+    <!-- Phosphorus (P) -->
+    <div class="scard npk">
+      <div class="sc-label"><i class="fa-solid fa-seedling"></i> Phosphorus (P)</div>
+      <div><span class="sc-val" id="vPhosphorus">--</span><span class="sc-unit">mg/kg</span></div>
+      <div class="bar-wrap"><div class="bar-fill" id="bPhosphorus" style="width:0%;background:#f59e0b"></div></div>
+      <div class="sc-sub" id="subP">RS485 GPIO16/17/18</div>
+    </div>
+    <!-- Potassium (K) -->
+    <div class="scard npk">
+      <div class="sc-label"><i class="fa-solid fa-shield-halved"></i> Potassium (K)</div>
+      <div><span class="sc-val" id="vPotassium">--</span><span class="sc-unit">mg/kg</span></div>
+      <div class="bar-wrap"><div class="bar-fill" id="bPotassium" style="width:0%;background:#a78bfa"></div></div>
+      <div class="sc-sub" id="subK">RS485 GPIO16/17/18</div>
     </div>
   </div>
 
@@ -400,10 +438,11 @@ function updateCards(d) {
     else                      setBadge('bdgMoisture', 'amber', '⚠️ Wet');
   }
 
-  // Temp
+  // Temp (Air + Soil Temp from 7-in-1 if present)
   setVal('vTemp', d.temperature, 1);
   setBar('bTemp', d.temperature ? (d.temperature - 10) : 0, 40);
-  document.getElementById('subTemp').textContent = d.temperature != null ? `${d.temperature > 30 ? '🌡 Hot' : d.temperature < 18 ? '❄ Cool' : '✅ Normal'}` : '—';
+  const soilTStr = d.soil_temperature != null && d.soil_temperature > -30 ? ` · Soil ${Number(d.soil_temperature).toFixed(1)}°C` : '';
+  document.getElementById('subTemp').textContent = (d.temperature != null ? `${d.temperature > 30 ? '🌡 Hot' : d.temperature < 18 ? '❄ Cool' : '✅ Normal'}` : '—') + soilTStr;
 
   // Humidity
   setVal('vHumidity', d.humidity, 1);
@@ -444,6 +483,42 @@ function updateCards(d) {
     document.getElementById('vPump').style.color  = '#64748b';
     setBadge('bdgPump', 'muted', '⏹ Idle');
   }
+
+  // NPK 7-in-1 (pH, EC, N, P, K)
+  const phVal = d.ph != null && d.ph >= 0 ? Number(d.ph) : null;
+  setVal('vPh', phVal, 2);
+  setBar('bPh', phVal != null ? phVal : 0, 14);
+  if (phVal != null) {
+    if (phVal < 5.5) setBadge('bdgPh', 'amber', '⚠️ Acidic');
+    else if (phVal > 7.8) setBadge('bdgPh', 'amber', '⚠️ Alkaline');
+    else setBadge('bdgPh', 'green', '✅ Optimal');
+  } else {
+    setBadge('bdgPh', 'muted', 'Probe N/A');
+  }
+
+  const ecVal = d.ec_dsm != null && d.ec_dsm >= 0 ? Number(d.ec_dsm) : (d.ec != null && d.ec >= 0 ? Number(d.ec) : null);
+  setVal('vEc', ecVal, 2);
+  setBar('bEc', ecVal != null ? ecVal : 0, 8);
+  if (ecVal != null) {
+    if (ecVal >= 4.0) setBadge('bdgEc', 'red', '🔴 High Salinity');
+    else if (ecVal >= 2.2) setBadge('bdgEc', 'amber', '⚠️ Moderate');
+    else setBadge('bdgEc', 'green', '✅ Safe');
+  } else {
+    setBadge('bdgEc', 'muted', 'Probe N/A');
+  }
+
+  const nVal = d.nitrogen != null && d.nitrogen >= 0 ? Number(d.nitrogen) : null;
+  const pVal = d.phosphorus != null && d.phosphorus >= 0 ? Number(d.phosphorus) : null;
+  const kVal = d.potassium != null && d.potassium >= 0 ? Number(d.potassium) : null;
+  setVal('vNitrogen', nVal, 0);
+  setBar('bNitrogen', nVal != null ? nVal : 0, 200);
+  setVal('vPhosphorus', pVal, 0);
+  setBar('bPhosphorus', pVal != null ? pVal : 0, 150);
+  setVal('vPotassium', kVal, 0);
+  setBar('bPotassium', kVal != null ? kVal : 0, 250);
+
+  const fertActive = d.fertilizer;
+  document.getElementById('subPump').textContent = `K1 Pump · K2 Fert: ${fertActive ? 'OPEN' : 'CLOSED'}`;
 
   // Charts
   pushChartPoint(null, d.moisture, d.session_volume_L, d.total_volume_L);
@@ -654,14 +729,21 @@ function startSSE() {
       const d = JSON.parse(e.data);
       // Map serial telemetry keys to card keys
       const mapped = {
-        moisture:        d.M,
-        temperature:     d.T,
-        humidity:        d.RH,
-        turbidity_ntu:   d.Turb,
-        flow_rate_lpm:   d['Flow'],
+        moisture:         d.M,
+        temperature:      d.T,
+        humidity:         d.RH,
+        turbidity_ntu:    d.Turb,
+        flow_rate_lpm:    d['Flow'],
         session_volume_L: d.Sess,
-        total_volume_L:  d.Total,
-        pump_active:     d.Pump === 'ON',
+        total_volume_L:   d.Total,
+        soil_temperature: d.SoilT != null && d.SoilT > -30 ? d.SoilT : null,
+        ph:               d.pH != null && d.pH >= 0 ? d.pH : null,
+        ec_dsm:           d.EC != null && d.EC >= 0 ? d.EC : null,
+        nitrogen:         d.N != null && d.N >= 0 ? d.N : null,
+        phosphorus:       d.P != null && d.P >= 0 ? d.P : null,
+        potassium:        d.K != null && d.K >= 0 ? d.K : null,
+        pump_active:      d.Pump === 'ON',
+        fertilizer:       d.Fert === 'ON',
       };
       updateCards(mapped);
     } catch {}

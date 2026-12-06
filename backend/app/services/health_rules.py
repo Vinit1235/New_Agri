@@ -99,6 +99,9 @@ def compute_health(
     cloud_pct: Optional[float],
     prev_ndvi: Optional[float],
     latest_moisture: Optional[float],
+    latest_ec_dsm: Optional[float] = None,
+    latest_ec: Optional[float] = None,
+    latest_ph: Optional[float] = None,
 ) -> HealthVerdict:
     if ndvi is None:
         return HealthVerdict(status="unknown", reason="No satellite data available yet for this field.")
@@ -171,6 +174,19 @@ def compute_health(
     if trend is not None and trend < -0.05 and latest_moisture is not None and latest_moisture < 22:
         stress += 1
         notes.append("canopy drop coincides with low soil moisture → likely water stress")
+
+    # 6. NPK 7-in-1 salinity / pH cross-check (when available)
+    ec_val = latest_ec_dsm if latest_ec_dsm is not None else latest_ec
+    if ec_val is not None:
+        if ec_val >= 4.0:
+            stress += 2
+            notes.append(f"high soil salinity (EC {ec_val:.2f} dS/m) — leaching advised")
+        elif ec_val >= 2.2:
+            stress += 1
+            notes.append(f"elevated soil EC ({ec_val:.2f} dS/m)")
+    if latest_ph is not None and (latest_ph < 5.2 or latest_ph > 8.2):
+        stress += 1
+        notes.append(f"out-of-band soil pH ({latest_ph:.1f}) limits nutrient availability")
 
     if stress >= 3:
         status = "high_stress"

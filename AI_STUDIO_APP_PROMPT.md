@@ -266,34 +266,37 @@ The generated app must contain **every single feature** currently present across
 
 ## 5. Backend API Integration Specification (Verified APK & Web Endpoints)
 
-The mobile APK and web client communicate with the FastAPI backend using standard REST endpoints:
+The mobile APK and web client communicate with the FastAPI backend using standard REST endpoints with JSON payloads:
 
-### Complete Endpoint Directory for Mobile APK
+### Complete Endpoint Directory (All 19 FastAPI Routes)
 
-| Method | Exact Endpoint Path | Purpose / Description | Headers / Auth |
-|---|---|---|---|
-| `GET` | `/api/health` | Backend liveness probe & DB connection check | None |
-| `POST` | `/api/auth/register` | Register new user (`email`, `password`, `full_name`) | `Content-Type: application/json` |
-| `POST` | `/api/auth/login-json` | Mobile JSON login (`email`, `password`) $\rightarrow$ returns JWT `access_token` | `Content-Type: application/json` |
-| `POST` | `/api/auth/login` | OAuth2 form login (`username`, `password`) | `application/x-www-form-urlencoded` |
-| `GET` | `/api/auth/me` | Fetch authenticated farmer profile | `Authorization: Bearer <token>` |
-| `GET` | `/api/fields` | List all registered fields with last event & device status | `Authorization: Bearer <token>` |
-| `POST` | `/api/fields` | Create new field with GeoJSON polygon (`name`, `crop_type`, `polygon`) | `Authorization: Bearer <token>` |
-| `GET` | `/api/fields/{field_id}` | Fetch field metadata & boundary details | `Authorization: Bearer <token>` |
-| `DELETE` | `/api/fields/{field_id}` | Delete a field | `Authorization: Bearer <token>` |
-| `GET` | `/api/fields/{field_id}/readings/latest` | **Latest live sensor telemetry** (`moisture`, `temp`, `humidity`) | `Authorization: Bearer <token>` |
-| `GET` | `/api/fields/{field_id}/readings` | Historical telemetry series (Query: `?limit=500&from=...&to=...`) | `Authorization: Bearer <token>` |
-| `GET` | `/api/fields/{field_id}/events` | Automation events & pump history (Query: `?limit=200`) | `Authorization: Bearer <token>` |
-| `GET` | `/api/fields/{field_id}/health` | **Combined Health Score**, status verdict & soil moisture context | `Authorization: Bearer <token>` |
-| `GET` | `/api/fields/{field_id}/satellite` | Sentinel-2 multispectral NDVI/NDWI observations list | `Authorization: Bearer <token>` |
-| `GET` | `/api/fields/{field_id}/health/trend` | Historical health scores & NDVI trends for charting | `Authorization: Bearer <token>` |
-| `POST` | `/api/fields/{field_id}/satellite/refresh`| Trigger on-demand Sentinel-2 satellite observation pull | `Authorization: Bearer <token>` |
-| `POST` | `/api/devices/register` | Register ESP32 field node (`device_id`, `field_id`, `name`) | `Authorization: Bearer <token>` |
-| `GET` | `/api/devices` | List registered ESP32 nodes and online status | `Authorization: Bearer <token>` |
-| `POST` | `/api/telemetry` | ESP32 hardware telemetry ingestion | `Authorization: Bearer <device_token>` |
-| `POST` | `/api/voice/chat` | Multilingual Gemini Voice Assistant query (`text`, `field_id`) | `Authorization: Bearer <token>` (optional) |
-| `GET` | `/api/model/info` | Edge Decision Tree AI metadata & accuracy report | `Authorization: Bearer <token>` |
-| `POST` | `/api/model/score` | Re-score moisture & temp on server (`moisture`, `temperature`) | `Authorization: Bearer <token>` |
+| Category | Method | Exact Endpoint Path | Purpose / Description | Headers / Auth |
+|---|---|---|---|---|
+| **Server** | `GET` | `/api/health` | Backend liveness probe & DB connection check | None |
+| **Auth** | `POST` | `/api/auth/register` | Register new user (`email`, `password`, `full_name`) $\rightarrow$ returns JWT | `Content-Type: application/json` |
+| **Auth** | `POST` | `/api/auth/login-json` | Mobile JSON login (`email`, `password`) $\rightarrow$ returns JWT `access_token` | `Content-Type: application/json` |
+| **Auth** | `POST` | `/api/auth/login` | OAuth2 form login (`username`, `password`) | `application/x-www-form-urlencoded` |
+| **Auth** | `GET` | `/api/auth/me` | Fetch authenticated farmer profile (`id`, `email`, `full_name`) | `Authorization: Bearer <token>` |
+| **Fields** | `GET` | `/api/fields` | List all user fields with last action event & device online status | `Authorization: Bearer <token>` |
+| **Fields** | `POST` | `/api/fields` | Create new field with GeoJSON polygon (`name`, `crop_type`, `polygon`) | `Authorization: Bearer <token>` |
+| **Fields** | `GET` | `/api/fields/{field_id}` | Fetch field metadata, boundary polygon & GPS coords | `Authorization: Bearer <token>` |
+| **Fields** | `PUT` / `PATCH` | `/api/fields/{field_id}` | Update field details (`name`, `crop_type`, `planting_date`, `polygon`) | `Authorization: Bearer <token>` |
+| **Fields** | `DELETE` | `/api/fields/{field_id}` | Delete a field and cascade unlinks | `Authorization: Bearer <token>` |
+| **Data** | `GET` | `/api/fields/{field_id}/readings/latest` | **Latest live sensor telemetry** (`moisture`, `temperature`, `humidity`) | `Authorization: Bearer <token>` |
+| **Data** | `GET` | `/api/fields/{field_id}/readings` | Historical telemetry series (Query: `?limit=500&from=...&to=...`) | `Authorization: Bearer <token>` |
+| **Data** | `GET` | `/api/fields/{field_id}/events` | Automation events & pump history (Query: `?limit=200`) | `Authorization: Bearer <token>` |
+| **Health** | `GET` | `/api/fields/{field_id}/health` | **Combined Health Score**, status verdict, NDVI & soil context | `Authorization: Bearer <token>` |
+| **Health** | `GET` | `/api/fields/{field_id}/satellite` | Sentinel-2 multispectral NDVI/NDWI observations list (`?limit=90`) | `Authorization: Bearer <token>` |
+| **Health** | `GET` | `/api/fields/{field_id}/health/trend` | Historical health scores & NDVI trends for charting (`?days=90`) | `Authorization: Bearer <token>` |
+| **Health** | `GET` | `/api/fields/{field_id}/satellite/raster/{layer_type}` | **Live Sentinel-2 PNG Raster Overlay** (`ndvi`, `ndwi`, `true_color`) | `Authorization: Bearer <token>` |
+| **Health** | `POST` | `/api/fields/{field_id}/satellite/refresh`| Trigger on-demand Sentinel-2 satellite observation pull | `Authorization: Bearer <token>` |
+| **Devices**| `POST` | `/api/devices/register` | Register ESP32 field node (`device_id`, `name`, `field_id`) $\rightarrow$ returns token | `Authorization: Bearer <token>` |
+| **Devices**| `POST` | `/api/devices/{device_pk}/link` | Link / unlink device to field (`field_id: int \| null`) | `Authorization: Bearer <token>` |
+| **Devices**| `GET` | `/api/devices` | List registered ESP32 nodes and online status | `Authorization: Bearer <token>` |
+| **Edge** | `POST` | `/api/telemetry` | ESP32 hardware telemetry ingestion | `Authorization: Bearer <device_token>` |
+| **Voice** | `POST` | `/api/voice/chat` | Multilingual Gemini Voice Assistant query (`text`, `field_id`) | `Authorization: Bearer <token>` (optional) |
+| **Model** | `GET` | `/api/model/info` | Edge Decision Tree AI metadata & accuracy report | `Authorization: Bearer <token>` |
+| **Model** | `POST` | `/api/model/score` | Re-score moisture & temp on server (`moisture`, `temperature`) | `Authorization: Bearer <token>` |
 
 ---
 
@@ -321,8 +324,79 @@ When packaging the app into an Android APK (via Flutter, React Native, Capacitor
    <uses-permission android:name="android.permission.RECORD_AUDIO" /> <!-- For Voice Assistant -->
    ```
 
-### Telemetry Payload Shape (ESP32 $\rightarrow$ Backend)
+---
+
+### 📦 Complete Request & Response Schemas
+
+#### 1. Authentication (`POST /api/auth/login-json`)
 ```json
+// Request Body
+{
+  "email": "farmer@example.com",
+  "password": "SecretPassword123"
+}
+
+// Response (200 OK)
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "token_type": "bearer",
+  "expires_in": 604800,
+  "user": {
+    "id": 1,
+    "email": "farmer@example.com",
+    "full_name": "Ramesh Patil",
+    "created_at": "2026-09-10T08:00:00Z"
+  }
+}
+```
+
+#### 2. Field Registration (`POST /api/fields`)
+```json
+// Request Body
+{
+  "name": "North Field - Wheat Plot",
+  "crop_type": "Wheat",
+  "planting_date": "2026-11-15",
+  "lat": 18.5204,
+  "lon": 73.8567,
+  "polygon": {
+    "type": "Polygon",
+    "coordinates": [[
+      [73.8567, 18.5204],
+      [73.8580, 18.5204],
+      [73.8580, 18.5215],
+      [73.8567, 18.5215],
+      [73.8567, 18.5204]
+    ]]
+  }
+}
+```
+
+#### 3. ESP32 Node Registration (`POST /api/devices/register`)
+```json
+// Request Body
+{
+  "device_id": "esp32-01",
+  "name": "Field 1 Root Node",
+  "field_id": 1
+}
+
+// Response (201 Created) — Plaintext token is returned ONLY once!
+{
+  "id": 1,
+  "device_id": "esp32-01",
+  "name": "Field 1 Root Node",
+  "field_id": 1,
+  "last_seen": null,
+  "created_at": "2026-09-10T08:30:00Z",
+  "token": "d7a4b89f2e1c45a0b987654321fedcba0123456789abcdef"
+}
+```
+
+#### 4. ESP32 Hardware Telemetry Ingestion (`POST /api/telemetry`)
+* **Header**: `Authorization: Bearer <device_token>` or `X-Device-Token: <device_token>`
+```json
+// Request Payload (from ESP32)
 {
   "device_id": "esp32-01",
   "moisture": 24.5,
@@ -333,26 +407,77 @@ When packaging the app into an Android APK (via Flutter, React Native, Capacitor
   "action_name": "HYSTERESIS_IRRIGATION_ON",
   "timestamp": "2026-09-10T10:00:00Z"
 }
+
+// Response (201 Created)
+{
+  "ok": true,
+  "reading_id": 142,
+  "event_id": 89,
+  "field_id": 1
+}
 ```
 
-### Telemetry Response Shape (Backend $\rightarrow$ Frontend)
+#### 5. Combined Field Health Score (`GET /api/fields/{field_id}/health`)
 ```json
+// Response (200 OK)
 {
-  "reading": {
-    "id": 142,
-    "moisture": 24.5,
-    "temperature": 28.4,
-    "humidity": 62.0,
-    "timestamp": "2026-09-10T10:00:00Z",
-    "device_id": "esp32-01"
-  },
-  "event": {
-    "id": 89,
-    "action_name": "HYSTERESIS_IRRIGATION_ON",
-    "pump": true,
-    "fertilizer": false,
-    "timestamp": "2026-09-10T10:00:00Z"
+  "field_id": 1,
+  "status": "healthy",
+  "reason": "NDVI 0.68 within optimal range for vegetative wheat stage",
+  "ndvi": 0.68,
+  "ndwi": 0.22,
+  "cloud_pct": 4.2,
+  "observed_at": "2026-09-08",
+  "soil": {
+    "moisture": 48.2,
+    "temperature": 27.5,
+    "humidity": 64.0,
+    "timestamp": "2026-09-10T10:00:00"
   }
+}
+```
+
+#### 6. Multilingual Gemini Voice Chat (`POST /api/voice/chat`)
+```json
+// Request Payload
+{
+  "text": "मेरी गेहूं की फसल की नमी कैसी है?",
+  "field_id": 1,
+  "moisture": 24.5,
+  "temperature": 28.4,
+  "humidity": 62.0
+}
+
+// Response (200 OK)
+{
+  "answer": "आपकी मिट्टी की नमी 24.5% है जो न्यूनतम 25% सीमा से कम है। सिंचाई पंप स्वचालित रूप से चालू कर दिया गया है।",
+  "context_used": {
+    "field_name": "North Field - Wheat Plot",
+    "moisture": 24.5,
+    "humidity": 62.0,
+    "temperature": 28.4,
+    "source": "live_database"
+  },
+  "api_key_used": "primary",
+  "rate_limit_remaining": 49
+}
+```
+
+#### 7. On-Chip Decision Tree Model Scoring (`POST /api/model/score`)
+```json
+// Request Payload
+{
+  "temperature": 29.5,
+  "moisture": 18.2,
+  "humidity": 55.0
+}
+
+// Response (200 OK)
+{
+  "action": 1,
+  "action_name": "Moisture Low - Irrigation Required",
+  "pump": true,
+  "fertilizer": false
 }
 ```
 
@@ -515,38 +640,59 @@ const SOIL_EDGE_CONFIG = {
   DEFAULT_FIELD_GEOJSON: { type: "Polygon", coordinates: [[[73.8567, 18.5204], [73.8580, 18.5204], [73.8580, 18.5215], [73.8567, 18.5215], [73.8567, 18.5204]]] }
 };
 
+EDGE AGRONOMIC MATH FORMULAS TO IMPLEMENT:
+1. Dew Point (°C) via Magnus Formula:
+   gamma = (17.27 * T) / (237.7 + T) + Math.log(RH / 100);
+   Tdew = (237.7 * gamma) / (17.27 - gamma);
+   Margin = T - Tdew; (If Margin < 2.5°C -> High Mold/Fungal Risk)
+2. Vapor Pressure Deficit (VPD in kPa):
+   VPsat = 0.61078 * Math.exp((17.27 * T) / (T + 237.3));
+   VPair = VPsat * (RH / 100);
+   VPD = VPsat - VPair; (Optimal: 0.40 - 1.20 kPa, Stress > 1.60 kPa)
+3. Soil Moisture Depletion Rate:
+   Rate = (Moisture_previous - Moisture_current) / (time_hours);
+   HoursToWilting = (Moisture_current - 15.0) / Rate;
+
 FEATURES TO IMPLEMENT IN TABS/VIEWS:
 1. Executive Dashboard:
-   - Live Telemetry Cards: Soil Moisture % (with wave animation), Ambient Temp °C, Relative Humidity %.
-   - Edge Math Analytics: Vapor Pressure Deficit (VPD in kPa) with stress zone badge, Dew Point (°C) with Fungal Mold alert badge, Soil Depletion Rate (%/hr) and hours to Wilting Point (15%).
-   - Actuator Remote Control: Pump status indicator (ON/OFF), Manual Pulse button, Hysteresis Auto-Mode toggle, Fail-Safe 3-minute cutoff indicator.
-   - Interactive GIS Field Map: Leaflet map showing field polygon and ESP32 node location.
+   - Live Telemetry Cards: Soil Moisture % (with liquid wave animation), Ambient Temp °C, Relative Humidity %.
+   - Edge Math Analytics: Vapor Pressure Deficit (VPD in kPa) with stress badge, Dew Point (°C) with Fungal Mold risk badge, Soil Depletion Rate (%/hr) and hours remaining to Wilting Point (15%).
+   - Actuator Remote Control: Pump status indicator (RUNNING/IDLE), Manual 60s Pulse button, Hysteresis Auto-Mode toggle, Fail-Safe 3-minute cutoff timer and 10-minute cooldown lockout indicator.
+   - Interactive GIS Field Map: Leaflet map displaying field polygon, ESP32 node marker, and layer toggle for Live Sentinel-2 Raster Overlay (/api/fields/{id}/satellite/raster/{layer_type}).
    - 7-Day Microclimate Weather Forecast widget.
    - Live Automation Activity Feed.
 
 2. Smart Watering Hub:
-   - Interactive dual-slider to adjust Hysteresis thresholds (Turn-ON < 25%, Turn-OFF >= 60%).
-   - Fail-Safe Cutout Safety Timer and 10-minute cooldown protection display.
+   - Interactive dual-slider to customize Hysteresis thresholds (Turn-ON < 25%, Turn-OFF >= 60%).
+   - Fail-Safe Safety Protection panel with real-time countdown timer.
    - Dynamic soil moisture depletion curve forecasting exact time to wilting point.
-   - Water volume and efficiency savings analytics.
+   - Volumetric water analytics and cost savings calculator.
 
 3. Satellite Crop Health (NDVI / NDWI):
-   - Sentinel-2 multi-spectral NDVI canopy vigor heatmap (5-zone gradient from bare soil to dense biomass).
+   - Sentinel-2 multi-spectral NDVI canopy vigor heatmap (5-zone color gradient from bare soil to dense biomass).
    - NDWI canopy moisture stress heatmap.
-   - Composite Health Index score (0-100) combining satellite and soil moisture.
+   - Composite Health Index score (0-100) combining satellite and soil moisture data.
+   - On-demand satellite refresh button calling POST /api/fields/{id}/satellite/refresh.
 
 4. Smart Fertilizer Advisory:
-   - Crop stage selector (Vegetative, Flowering, Fruiting).
-   - Custom NPK and organic liquid fertilizer dosage recommendations.
+   - Crop selector (Wheat, Cotton, Rice, Maize, Tomato, Sugarcane) and growth stage selector.
+   - Targeted N-P-K nutrient ratios and liquid organic fertilizer recipes.
+   - Micro-fertigation solenoid pulse schedule.
 
 5. AI Yield Prediction Engine:
-   - Forecasted harvest yield in Quintals/Hectare with confidence interval.
-   - Biomass vs. Moisture vs. Thermal stress impact breakdown.
+   - Projected harvest yield in Quintals/Hectare with dynamic confidence intervals.
+   - Contributing factor breakdown: Satellite NDVI Biomass (40%), Soil Moisture (35%), Microclimate VPD (25%).
+   - Historical benchmark comparison and actionable mitigation tips.
 
-6. Gemini Multilingual Voice Assistant:
-   - Floating liquid glass orb expanding into a voice/chat dialog.
-   - Context-grounded query answering (uses live moisture, VPD, pump state in answers).
-   - Speech synthesis and voice recording capability.
+6. Multilingual Gemini Voice Assistant:
+   - Floating liquid glass orb in bottom-right corner expanding into an interactive voice/chat modal.
+   - Language support for Hindi (हिंदी), Marathi (मराठी), and English with automatic language detection.
+   - Full context grounding: automatically injects live soil moisture, temp, humidity, VPD, and pump status into questions.
+   - Web Speech API voice input and Text-to-Speech audio response.
 
-Make all components fully interactive with mock data fallbacks if the backend is offline, and live API fetch when connected to FastAPI!
+7. ESP32 Node Device Pairing & Settings Modal:
+   - Form to register new ESP32 device ID, generating secret device token with one-click copy for Arduino sketch.
+
+RESILIENCE & OFFLINE FALLBACK:
+If the FastAPI backend is not running or endpoints return an error, the application MUST automatically switch into an interactive Simulation / Fallback mode with oscillating realistic sensor readings so all tabs, gauges, charts, and voice assistant features remain 100% interactive!
 ```

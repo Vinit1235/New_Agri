@@ -64,10 +64,18 @@ def ingest_telemetry(
 
     ts = payload.timestamp or datetime.utcnow()
 
+    ec_val = payload.ec_dsm if payload.ec_dsm is not None else payload.ec
     reading = models.SensorReading(
         moisture=payload.moisture,
         temperature=payload.temperature,
         humidity=payload.humidity,
+        # NPK 7-in-1 RS485 fields
+        soil_temperature=payload.soil_temperature,
+        ph=payload.ph,
+        ec_dsm=ec_val,
+        nitrogen=payload.nitrogen,
+        phosphorus=payload.phosphorus,
+        potassium=payload.potassium,
         # v3.0 fields
         turbidity_ntu=payload.turbidity_ntu,
         flow_rate_lpm=payload.flow_rate_lpm,
@@ -115,6 +123,12 @@ def ingest_telemetry(
                 "moisture": reading.moisture,
                 "temperature": reading.temperature,
                 "humidity": reading.humidity,
+                "soil_temperature": reading.soil_temperature,
+                "ph": reading.ph,
+                "ec_dsm": reading.ec_dsm,
+                "nitrogen": reading.nitrogen,
+                "phosphorus": reading.phosphorus,
+                "potassium": reading.potassium,
                 "turbidity_ntu": reading.turbidity_ntu,
                 "flow_rate_lpm": reading.flow_rate_lpm,
                 "session_volume_L": reading.session_volume_L,
@@ -128,9 +142,13 @@ def ingest_telemetry(
         except Exception:
             pass  # Never fail telemetry ingestion if no event loop or WS clients
 
+    from .esp_schema import _PENDING_VALVE_CMD
+    pending_valve = _PENDING_VALVE_CMD.pop(device.device_id, None)
+
     return schemas.TelemetryAck(
         ok=True,
         reading_id=reading.id,
         event_id=event.id if event else None,
         field_id=device.field_id,
+        fertilizer_override=pending_valve,
     )

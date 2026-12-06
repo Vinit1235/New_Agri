@@ -1,0 +1,292 @@
+{
+  "trained_at": "2026-12-05T06:36:03.703028Z",
+  "crop_recommender": {
+    "artifact": "crop_model.joblib",
+    "rows": 2200,
+    "n_classes": 22,
+    "test_accuracy": 0.9932,
+    "cv_5fold_accuracy": 0.995,
+    "features": [
+      "N",
+      "P",
+      "K",
+      "temperature",
+      "humidity",
+      "ph",
+      "rainfall"
+    ]
+  },
+  "fertilizer_recommender": {
+    "artifact": "fertilizer_model.joblib",
+    "rows": 25000,
+    "classes": [
+      "DAP",
+      "Gypsum",
+      "Lime",
+      "MOP",
+      "Potassium Nitrate",
+      "Rhizobium",
+      "Rock Phosphate",
+      "SSP",
+      "Urea"
+    ],
+    "test_accuracy": 0.9488,
+    "test_macro_f1": 0.7538,
+    "features": [
+      "N",
+      "P",
+      "K",
+      "temperature",
+      "humidity",
+      "ph",
+      "label"
+    ]
+  },
+  "yield_npk_regressor": {
+    "artifact": "yield_npk_model.joblib",
+    "rows": 25000,
+    "test_r2": 0.8918,
+    "test_rmse_index": 5.2319,
+    "mean_yield_index": 51.5,
+    "features": [
+      "N",
+      "P",
+      "K",
+      "temperature",
+      "humidity",
+      "ph",
+      "label"
+    ]
+  },
+  "crop_alias_map": {
+    "wheat": "maize",
+    "cereals": "maize",
+    "tomato": "kidneybeans",
+    "potato": "kidneybeans",
+    "chilli": "kidneybeans",
+    "vegetables": "kidneybeans",
+    "pulses": "chickpea",
+    "sugarcane": "rice",
+    "general": "maize",
+    "paddy": "rice"
+  },
+  "crop_npk_targets": {
+    "rice": {
+      "n_mg_kg": 80,
+      "p_mg_kg": 40,
+      "k_mg_kg": 40,
+      "ph_target": 5.5,
+      "moisture_target": 30.0
+    },
+    "maize": {
+      "n_mg_kg": 80,
+      "p_mg_kg": 40,
+      "k_mg_kg": 20,
+      "ph_target": 5.5,
+      "moisture_target": 50.0
+    },
+    "chickpea": {
+      "n_mg_kg": 40,
+      "p_mg_kg": 60,
+      "k_mg_kg": 80,
+      "ph_target": 5.5,
+      "moisture_target": 60.0
+    },
+    "kidneybeans": {
+      "n_mg_kg": 20,
+      "p_mg_kg": 60,
+      "k_mg_kg": 20,
+      "ph_target": 5.5,
+      "moisture_target": 45.0
+    },
+    "pigeonpeas": {
+      "n_mg_kg": 20,
+      "p_mg_kg": 60,
+      "k_mg_kg": 20,
+      "ph_target": 5.5,
+      "moisture_target": 45.0
+    },
+    "mothbeans": {
+      "n_mg_kg": 20,
+      "p_mg_kg": 40,
+      "k_mg_kg": 20,
+      "ph_target": 5.5,
+      "moisture_target": 30.0
+    },
+    "mungbean": {
+      "n_mg_kg": 20,
+      "p_mg_kg": 40,
+      "k_mg_kg": 20,
+      "ph_target": 5.5,
+      "moisture_target": 80.0
+    },
+    "blackgram": {
+      "n_mg_kg": 40,
+      "p_mg_kg": 60,
+      "k_mg_kg": 20,
+      "ph_target": 5.0,
+      "moisture_target": 60.0
+    },
+    "lentil": {
+      "n_mg_kg": 20,
+      "p_mg_kg": 60,
+      "k_mg_kg": 20,
+      "ph_target": 5.5,
+      "moisture_target": 90.0
+    },
+    "pomegranate": {
+      "n_mg_kg": 20,
+      "p_mg_kg": 10,
+      "k_mg_kg": 40,
+      "ph_target": 5.5,
+      "moisture_target": 30.0
+    },
+    "banana": {
+      "n_mg_kg": 100,
+      "p_mg_kg": 75,
+      "k_mg_kg": 50,
+      "ph_target": 6.5,
+      "moisture_target": 40.0
+    },
+    "mango": {
+      "n_mg_kg": 20,
+      "p_mg_kg": 20,
+      "k_mg_kg": 30,
+      "ph_target": 5.0,
+      "moisture_target": 15.0
+    },
+    "grapes": {
+      "n_mg_kg": 20,
+      "p_mg_kg": 125,
+      "k_mg_kg": 200,
+      "ph_target": 4.0,
+      "moisture_target": 60.0
+    },
+    "watermelon": {
+      "n_mg_kg": 100,
+      "p_mg_kg": 10,
+      "k_mg_kg": 50,
+      "ph_target": 5.5,
+      "moisture_target": 70.0
+    },
+    "muskmelon": {
+      "n_mg_kg": 100,
+      "p_mg_kg": 10,
+      "k_mg_kg": 50,
+      "ph_target": 5.5,
+      "moisture_target": 30.0
+    },
+    "apple": {
+      "n_mg_kg": 20,
+      "p_mg_kg": 125,
+      "k_mg_kg": 200,
+      "ph_target": 6.5,
+      "moisture_target": 50.0
+    },
+    "orange": {
+      "n_mg_kg": 20,
+      "p_mg_kg": 10,
+      "k_mg_kg": 10,
+      "ph_target": 4.0,
+      "moisture_target": 60.0
+    },
+    "papaya": {
+      "n_mg_kg": 50,
+      "p_mg_kg": 50,
+      "k_mg_kg": 50,
+      "ph_target": 6.0,
+      "moisture_target": 20.0
+    },
+    "coconut": {
+      "n_mg_kg": 20,
+      "p_mg_kg": 10,
+      "k_mg_kg": 30,
+      "ph_target": 5.0,
+      "moisture_target": 45.0
+    },
+    "cotton": {
+      "n_mg_kg": 120,
+      "p_mg_kg": 40,
+      "k_mg_kg": 20,
+      "ph_target": 5.5,
+      "moisture_target": 70.0
+    },
+    "jute": {
+      "n_mg_kg": 80,
+      "p_mg_kg": 40,
+      "k_mg_kg": 40,
+      "ph_target": 5.5,
+      "moisture_target": 20.0
+    },
+    "coffee": {
+      "n_mg_kg": 100,
+      "p_mg_kg": 20,
+      "k_mg_kg": 30,
+      "ph_target": 5.5,
+      "moisture_target": 20.0
+    },
+    "wheat": {
+      "n_mg_kg": 100,
+      "p_mg_kg": 50,
+      "k_mg_kg": 40,
+      "ph_target": 6.5,
+      "moisture_target": 45.0
+    },
+    "tomato": {
+      "n_mg_kg": 100,
+      "p_mg_kg": 60,
+      "k_mg_kg": 60,
+      "ph_target": 6.5,
+      "moisture_target": 60.0
+    },
+    "potato": {
+      "n_mg_kg": 110,
+      "p_mg_kg": 60,
+      "k_mg_kg": 80,
+      "ph_target": 5.8,
+      "moisture_target": 60.0
+    },
+    "chilli": {
+      "n_mg_kg": 90,
+      "p_mg_kg": 50,
+      "k_mg_kg": 50,
+      "ph_target": 6.5,
+      "moisture_target": 50.0
+    },
+    "sugarcane": {
+      "n_mg_kg": 140,
+      "p_mg_kg": 60,
+      "k_mg_kg": 80,
+      "ph_target": 6.8,
+      "moisture_target": 65.0
+    },
+    "vegetables": {
+      "n_mg_kg": 90,
+      "p_mg_kg": 50,
+      "k_mg_kg": 55,
+      "ph_target": 6.5,
+      "moisture_target": 55.0
+    },
+    "cereals": {
+      "n_mg_kg": 90,
+      "p_mg_kg": 45,
+      "k_mg_kg": 35,
+      "ph_target": 6.5,
+      "moisture_target": 45.0
+    },
+    "pulses": {
+      "n_mg_kg": 30,
+      "p_mg_kg": 55,
+      "k_mg_kg": 30,
+      "ph_target": 6.5,
+      "moisture_target": 45.0
+    },
+    "general": {
+      "n_mg_kg": 80,
+      "p_mg_kg": 45,
+      "k_mg_kg": 45,
+      "ph_target": 6.5,
+      "moisture_target": 50.0
+    }
+  }
+}

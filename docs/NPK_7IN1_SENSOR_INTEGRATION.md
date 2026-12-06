@@ -93,19 +93,26 @@ IMPORTANT:
 - Ensure common ground between ESP32, MAX485, and sensor power supply
 ```
 
-### Pin Summary
+### Pin Summary (Unified Hardware Schematic)
+
+> **Note:** On `SoilEdge_Unified_Node`, `SoilEdge_FieldNode_v3`, and `SoilEdge_ESP32`, `GPIO 4` is used by **DHT11**, so MAX485 `RE` is on **`GPIO 18`**, MAX485 `DE` is on **`GPIO 19`**, HW-103 soil moisture is on **`GPIO 35`**, and MAX485 is powered at **`3.3V`** so `RO → GPIO 16` is 3.3V-logic safe.
 
 | Component | Pin | Connects To |
-|-----------|-----|-------------|
-| **ESP32** | 5V | MAX485 VCC |
-| **ESP32** | GND | MAX485 GND + Sensor GND + Power GND |
-| **ESP32** | GPIO 16 (RX2) | MAX485 RO |
-| **ESP32** | GPIO 17 (TX2) | MAX485 DI |
-| **ESP32** | GPIO 4 | MAX485 DE + RE (tied together) |
-| **MAX485** | A | Sensor Yellow wire |
-| **MAX485** | B | Sensor Blue wire |
-| **Power Supply** | +5-12V | Sensor Brown wire |
-| **Power Supply** | GND | Common ground |
+|---|---|---|
+| **ESP32** | `3V3` | MAX485 VCC (3.3V), HW-103 VCC, DHT11 VCC + 10k pull-ups |
+| **ESP32** | `VIN` | `+5V BUS` (from LM2596 12V→5.00V buck + 100µF/0.1µF decoupling) |
+| **ESP32** | `GND` | Common `GND BUS` (ESP32 + MAX485 + 7-in-1 + LM2596 + Relays) |
+| **ESP32** | `GPIO 16 (RX2)` | MAX485 `RO` |
+| **ESP32** | `GPIO 17 (TX2)` | MAX485 `DI` |
+| **ESP32** | `GPIO 18` | MAX485 `RE` |
+| **ESP32** | `GPIO 19` | MAX485 `DE` |
+| **ESP32** | `GPIO 35 (ADC1_CH7)` | HW-103 Soil Moisture `AO` (direct 3.3V, no switch) |
+| **ESP32** | `GPIO 4` | DHT11 `DATA` (10k pull-up to 3.3V) |
+| **ESP32** | `GPIO 34` | Turbidity `AO` (5V via 5.6k / 10k divider) |
+| **ESP32** | `GPIO 27` | Water Flow Sensor `SIG` (10k pull-up to 3.3V) |
+| **ESP32** | `GPIO 23` / `GPIO 22` | 2-Channel Active-LOW Relay `IN1` (K1 Pump) / `IN2` (K2 Fert Valve) |
+| **MAX485** | `A` / `B` | Sensor Yellow (`A`) / Blue or Green (`B`) |
+| **+5V BUS** | `5.00V` | NPK 7-in-1 VCC (Red), Turbidity VCC, Flow VCC, Relay VCC |
 
 ---
 

@@ -1,0 +1,225 @@
+<svg viewBox="0 0 1440 860" xmlns="http://www.w3.org/2000/svg" style="background:#0b172a;font-family:'Segoe UI',Arial,sans-serif;">
+  <defs>
+    <style>
+      .title { fill:#f8fafc; font-size:20px; font-weight:700; }
+      .sub { fill:#94a3b8; font-size:12px; }
+      .legend { fill:#cbd5e1; font-size:12px; font-weight:600; }
+      .box { fill:#11223a; stroke:#2a4365; stroke-width:1.8; rx:10; }
+      .box-title { fill:#f1f5f9; font-size:13px; font-weight:700; text-anchor:middle; }
+      .box-sub { fill:#94a3b8; font-size:10.5px; text-anchor:middle; }
+      .pin { fill:#e2e8f0; font-size:11px; font-weight:600; }
+      .gpio { fill:#38bdf8; font-size:11px; font-weight:700; text-anchor:middle; }
+      .rail-lbl { font-size:11px; font-weight:700; }
+      .note { fill:#cbd5e1; font-size:10.5px; }
+    </style>
+  </defs>
+
+  <!-- Background Frame -->
+  <rect x="16" y="16" width="1408" height="828" rx="14" fill="#0d1d34" stroke="#1e3a5f" stroke-width="2"/>
+  <text x="40" y="48" class="title">SoilEdge ESP32 Complete Hardware Wiring Diagram (12V NPK + HW-307 1-Ch 12V Relay)</text>
+  <text x="40" y="68" class="sub">Updated Pins: HW-103 = GPIO35 | MAX485 RO=16, DI=17, RE=18, DE=19 | DHT11=4 | Turb=34 | Flow=27 | Relay IN=23</text>
+
+  <!-- Legend -->
+  <g transform="translate(40,86)">
+    <line x1="0" y1="6" x2="22" y2="6" stroke="#ff3b5c" stroke-width="3"/><text x="28" y="10" class="legend">+12V</text>
+    <line x1="80" y1="6" x2="102" y2="6" stroke="#fb923c" stroke-width="3"/><text x="108" y="10" class="legend">+5V (LM2596)</text>
+    <line x1="215" y1="6" x2="237" y2="6" stroke="#e2e8f0" stroke-width="2.5"/><text x="243" y="10" class="legend">GND</text>
+    <line x1="295" y1="6" x2="317" y2="6" stroke="#fbbf24" stroke-width="2.5"/><text x="323" y="10" class="legend">+3.3V</text>
+    <line x1="385" y1="6" x2="407" y2="6" stroke="#34d399" stroke-width="2.5"/><text x="413" y="10" class="legend">Analog ADC1</text>
+    <line x1="515" y1="6" x2="537" y2="6" stroke="#38bdf8" stroke-width="2.5"/><text x="543" y="10" class="legend">Digital / UART</text>
+    <line x1="655" y1="6" x2="677" y2="6" stroke="#c084fc" stroke-width="2.5"/><text x="683" y="10" class="legend">Control (RE/DE/Relay)</text>
+    <line x1="840" y1="6" x2="862" y2="6" stroke="#facc15" stroke-width="3"/><text x="868" y="10" class="legend">RS485 A</text>
+    <line x1="940" y1="6" x2="962" y2="6" stroke="#4ade80" stroke-width="3"/><text x="968" y="10" class="legend">RS485 B</text>
+  </g>
+
+  <!-- 12V Adapter -->
+  <rect x="44" y="122" width="120" height="72" class="box"/>
+  <text x="104" y="148" class="box-title">12V ADAPTER</text>
+  <text x="104" y="165" class="box-sub">DC Power Supply</text>
+  <text x="148" y="142" class="pin" fill="#ff3b5c" text-anchor="end">+12V</text>
+  <text x="148" y="182" class="pin" fill="#e2e8f0" text-anchor="end">GND</text>
+
+  <!-- LM2596 Buck Converter -->
+  <rect x="210" y="116" width="160" height="84" class="box"/>
+  <text x="290" y="146" class="box-title">LM2596 BUCK</text>
+  <text x="290" y="163" class="box-sub">Trimmed to 5.00V</text>
+  <text x="290" y="179" class="box-sub">+ 100uF &amp; 0.1uF caps</text>
+  <text x="220" y="142" class="pin" fill="#ff3b5c">IN+</text>
+  <text x="220" y="182" class="pin">IN-</text>
+  <text x="360" y="142" class="pin" fill="#fb923c" text-anchor="end">OUT+</text>
+  <text x="360" y="182" class="pin" text-anchor="end">OUT-</text>
+
+  <!-- Power Wires from 12V to LM2596 & Buses -->
+  <!-- +12V Bus y=214 -->
+  <line x1="164" y1="138" x2="210" y2="138" stroke="#ff3b5c" stroke-width="3"/>
+  <line x1="186" y1="138" x2="186" y2="214" stroke="#ff3b5c" stroke-width="3"/>
+  <circle cx="186" cy="138" r="4" fill="#ff3b5c"/>
+  <line x1="186" y1="214" x2="1370" y2="214" stroke="#ff3b5c" stroke-width="3"/>
+  <text x="46" y="210" class="rail-lbl" fill="#ff3b5c">+12V BUS</text>
+
+  <!-- +5V Bus y=238 -->
+  <line x1="370" y1="138" x2="420" y2="138" stroke="#fb923c" stroke-width="3"/>
+  <line x1="420" y1="138" x2="420" y2="238" stroke="#fb923c" stroke-width="3"/>
+  <line x1="420" y1="238" x2="1330" y2="238" stroke="#fb923c" stroke-width="3"/>
+  <text x="430" y="233" class="rail-lbl" fill="#fb923c">+5V BUS (ESP32 VIN, Turbidity, Flow)</text>
+
+  <!-- GND Bus y=262 -->
+  <line x1="164" y1="178" x2="210" y2="178" stroke="#e2e8f0" stroke-width="2.5"/>
+  <line x1="176" y1="178" x2="176" y2="262" stroke="#e2e8f0" stroke-width="2.5"/>
+  <circle cx="176" cy="178" r="4" fill="#e2e8f0"/>
+  <line x1="370" y1="178" x2="395" y2="178" stroke="#e2e8f0" stroke-width="2.5"/>
+  <line x1="395" y1="178" x2="395" y2="262" stroke="#e2e8f0" stroke-width="2.5"/>
+  <line x1="46" y1="262" x2="1370" y2="262" stroke="#e2e8f0" stroke-width="2.5"/>
+  <text x="46" y="257" class="rail-lbl" fill="#e2e8f0">COMMON GND BUS</text>
+
+  <!-- +3V3 Bus y=286 -->
+  <line x1="46" y1="286" x2="1285" y2="286" stroke="#fbbf24" stroke-width="2.5"/>
+  <text x="46" y="281" class="rail-lbl" fill="#fbbf24">+3.3V BUS (from ESP32 3V3 pin)</text>
+
+  <!-- MODULE 1: HW-103 SOIL -->
+  <rect x="44" y="330" width="150" height="200" class="box"/>
+  <text x="119" y="370" class="box-title">HW-103 SOIL</text>
+  <text x="119" y="388" class="box-sub">Analog moisture</text>
+  <text x="119" y="404" class="box-sub">3.3V direct (no switch)</text>
+  <text x="72" y="348" class="pin">VCC</text><text x="145" y="348" class="pin">GND</text>
+  <text x="119" y="518" class="pin" text-anchor="middle" fill="#34d399">AO</text>
+  <line x1="85" y1="330" x2="85" y2="286" stroke="#fbbf24" stroke-width="2"/><circle cx="85" cy="286" r="3.5" fill="#fbbf24"/>
+  <line x1="155" y1="330" x2="155" y2="262" stroke="#e2e8f0" stroke-width="2"/><circle cx="155" cy="262" r="3.5" fill="#e2e8f0"/>
+  <line x1="119" y1="530" x2="119" y2="700" stroke="#34d399" stroke-width="2.5"/>
+
+  <!-- MODULE 2: DHT11 -->
+  <rect x="214" y="330" width="150" height="200" class="box"/>
+  <text x="289" y="370" class="box-title">DHT11</text>
+  <text x="289" y="388" class="box-sub">Air Temp + Humidity</text>
+  <text x="289" y="404" class="box-sub">3.3V + 10k pull-up</text>
+  <text x="242" y="348" class="pin">VCC</text><text x="315" y="348" class="pin">GND</text>
+  <text x="289" y="518" class="pin" text-anchor="middle" fill="#38bdf8">DATA</text>
+  <line x1="255" y1="330" x2="255" y2="286" stroke="#fbbf24" stroke-width="2"/><circle cx="255" cy="286" r="3.5" fill="#fbbf24"/>
+  <line x1="325" y1="330" x2="325" y2="262" stroke="#e2e8f0" stroke-width="2"/><circle cx="325" cy="262" r="3.5" fill="#e2e8f0"/>
+  <line x1="289" y1="530" x2="289" y2="700" stroke="#38bdf8" stroke-width="2.5"/>
+  <!-- 10k pull-up on DHT11 -->
+  <polyline points="289,580 342,580 342,286" fill="none" stroke="#fbbf24" stroke-width="1.8"/>
+  <rect x="302" y="572" width="28" height="16" rx="3" fill="#92400e" stroke="#fbbf24"/>
+  <text x="316" y="601" class="note" text-anchor="middle">10k</text>
+  <circle cx="289" cy="580" r="3.5" fill="#38bdf8"/><circle cx="342" cy="286" r="3.5" fill="#fbbf24"/>
+
+  <!-- MODULE 3: TURBIDITY -->
+  <rect x="384" y="330" width="150" height="200" class="box"/>
+  <text x="459" y="370" class="box-title">TURBIDITY</text>
+  <text x="459" y="388" class="box-sub">5V analog via</text>
+  <text x="459" y="404" class="box-sub">5.6k / 10k divider</text>
+  <text x="412" y="348" class="pin" fill="#fb923c">VCC</text><text x="485" y="348" class="pin">GND</text>
+  <text x="459" y="518" class="pin" text-anchor="middle" fill="#34d399">AO</text>
+  <line x1="425" y1="330" x2="425" y2="238" stroke="#fb923c" stroke-width="2"/><circle cx="425" cy="238" r="3.5" fill="#fb923c"/>
+  <line x1="495" y1="330" x2="495" y2="262" stroke="#e2e8f0" stroke-width="2"/><circle cx="495" cy="262" r="3.5" fill="#e2e8f0"/>
+  <line x1="459" y1="530" x2="459" y2="700" stroke="#34d399" stroke-width="2.5"/>
+  <!-- Divider resistors -->
+  <rect x="449" y="555" width="20" height="28" rx="3" fill="#065f46" stroke="#34d399"/>
+  <text x="488" y="573" class="note">R1 5.6k</text>
+  <line x1="459" y1="600" x2="495" y2="600" stroke="#34d399" stroke-width="2"/>
+  <rect x="485" y="608" width="20" height="26" rx="3" fill="#065f46" stroke="#34d399"/>
+  <text x="526" y="624" class="note">R2 10k</text>
+  <line x1="495" y1="634" x2="495" y2="646" stroke="#e2e8f0" stroke-width="2"/>
+  <line x1="487" y1="646" x2="503" y2="646" stroke="#e2e8f0" stroke-width="2"/>
+  <circle cx="459" cy="600" r="3.5" fill="#34d399"/>
+
+  <!-- MODULE 4: FLOW SENSOR -->
+  <rect x="554" y="330" width="150" height="200" class="box"/>
+  <text x="629" y="370" class="box-title">FLOW SENSOR</text>
+  <text x="629" y="388" class="box-sub">YF-S201 (5V Hall)</text>
+  <text x="629" y="404" class="box-sub">10k pull-up to 3.3V</text>
+  <text x="578" y="348" class="pin" fill="#fb923c">VCC red</text><text x="655" y="348" class="pin">GND blk</text>
+  <text x="629" y="518" class="pin" text-anchor="middle" fill="#38bdf8">SIG yel</text>
+  <line x1="595" y1="330" x2="595" y2="238" stroke="#fb923c" stroke-width="2"/><circle cx="595" cy="238" r="3.5" fill="#fb923c"/>
+  <line x1="665" y1="330" x2="665" y2="262" stroke="#e2e8f0" stroke-width="2"/><circle cx="665" cy="262" r="3.5" fill="#e2e8f0"/>
+  <line x1="629" y1="530" x2="629" y2="700" stroke="#38bdf8" stroke-width="2.5"/>
+  <!-- 10k pull-up on Flow -->
+  <polyline points="629,580 682,580 682,286" fill="none" stroke="#fbbf24" stroke-width="1.8"/>
+  <rect x="642" y="572" width="28" height="16" rx="3" fill="#92400e" stroke="#fbbf24"/>
+  <text x="656" y="601" class="note" text-anchor="middle">10k</text>
+  <circle cx="629" cy="580" r="3.5" fill="#38bdf8"/><circle cx="682" cy="286" r="3.5" fill="#fbbf24"/>
+
+  <!-- MODULE 5: 7-IN-1 NPK (12V!) -->
+  <rect x="724" y="330" width="155" height="200" class="box" stroke="#ff3b5c"/>
+  <text x="801" y="370" class="box-title">7-IN-1 NPK PROBE</text>
+  <text x="801" y="388" class="box-sub">RS485 Modbus RTU</text>
+  <text x="801" y="404" class="box-sub" fill="#ff7b93">Powered by 12V Adapter</text>
+  <text x="748" y="348" class="pin" fill="#ff3b5c">VCC brn/red</text><text x="830" y="348" class="pin">GND blk</text>
+  <text x="870" y="444" class="pin" fill="#facc15" text-anchor="end">A yel</text>
+  <text x="870" y="484" class="pin" fill="#4ade80" text-anchor="end">B grn/blu</text>
+  <line x1="765" y1="330" x2="765" y2="214" stroke="#ff3b5c" stroke-width="2.5"/><circle cx="765" cy="214" r="4" fill="#ff3b5c"/>
+  <line x1="840" y1="330" x2="840" y2="262" stroke="#e2e8f0" stroke-width="2.5"/><circle cx="840" cy="262" r="4" fill="#e2e8f0"/>
+
+  <!-- MODULE 6: MAX485 (3.3V, RE=18, DE=19) -->
+  <rect x="915" y="330" width="190" height="200" class="box"/>
+  <text x="1010" y="370" class="box-title">MAX485 MODULE</text>
+  <text x="1010" y="388" class="box-sub">3.3V Powered</text>
+  <text x="1010" y="404" class="box-sub">RE=GPIO18 | DE=GPIO19</text>
+  <text x="950" y="348" class="pin" fill="#fbbf24">VCC</text><text x="1045" y="348" class="pin">GND</text>
+  <text x="925" y="444" class="pin" fill="#facc15">A</text>
+  <text x="925" y="484" class="pin" fill="#4ade80">B</text>
+  <text x="938" y="518" class="pin" fill="#38bdf8" text-anchor="middle">RO</text>
+  <text x="986" y="518" class="pin" fill="#c084fc" text-anchor="middle">RE</text>
+  <text x="1034" y="518" class="pin" fill="#c084fc" text-anchor="middle">DE</text>
+  <text x="1082" y="518" class="pin" fill="#38bdf8" text-anchor="middle">DI</text>
+  <!-- Power & RS485 links -->
+  <line x1="960" y1="330" x2="960" y2="286" stroke="#fbbf24" stroke-width="2"/><circle cx="960" cy="286" r="3.5" fill="#fbbf24"/>
+  <line x1="1055" y1="330" x2="1055" y2="262" stroke="#e2e8f0" stroke-width="2"/><circle cx="1055" cy="262" r="3.5" fill="#e2e8f0"/>
+  <line x1="879" y1="440" x2="915" y2="440" stroke="#facc15" stroke-width="3"/>
+  <line x1="879" y1="480" x2="915" y2="480" stroke="#4ade80" stroke-width="3"/>
+  <!-- UART + Control lines to ESP32 -->
+  <line x1="938" y1="530" x2="938" y2="700" stroke="#38bdf8" stroke-width="2.5"/>
+  <line x1="986" y1="530" x2="986" y2="700" stroke="#c084fc" stroke-width="2.5"/>
+  <line x1="1034" y1="530" x2="1034" y2="700" stroke="#c084fc" stroke-width="2.5"/>
+  <line x1="1082" y1="530" x2="1082" y2="700" stroke="#38bdf8" stroke-width="2.5"/>
+
+  <!-- MODULE 7: 1-CH 12V RELAY (HW-307 JQC3F-12VDC-C) + PUMP -->
+  <rect x="1130" y="330" width="145" height="200" class="box" stroke="#ff3b5c"/>
+  <text x="1202" y="368" class="box-title">HW-307 RELAY</text>
+  <text x="1202" y="385" class="box-sub">1-Ch JQC3F-12VDC-C</text>
+  <text x="1202" y="401" class="box-sub" fill="#ff7b93">12V Coil (Pump Only)</text>
+  <text x="1152" y="348" class="pin" fill="#ff3b5c">VCC</text><text x="1220" y="348" class="pin">GND</text>
+  <text x="1266" y="444" class="pin" fill="#ff3b5c" text-anchor="end">COM</text>
+  <text x="1266" y="484" class="pin" fill="#c084fc" text-anchor="end">NO</text>
+  <text x="1202" y="518" class="pin" fill="#c084fc" text-anchor="middle">IN</text>
+  <line x1="1165" y1="330" x2="1165" y2="214" stroke="#ff3b5c" stroke-width="2.5"/><circle cx="1165" cy="214" r="4" fill="#ff3b5c"/>
+  <line x1="1235" y1="330" x2="1235" y2="262" stroke="#e2e8f0" stroke-width="2.5"/><circle cx="1235" cy="262" r="4" fill="#e2e8f0"/>
+  <line x1="1202" y1="530" x2="1202" y2="700" stroke="#c084fc" stroke-width="2.5"/>
+  <text x="1202" y="612" class="note" text-anchor="middle" fill="#fbbf24">Verify polarity</text>
+  <text x="1202" y="626" class="note" text-anchor="middle" fill="#fbbf24">before plugging</text>
+
+  <!-- 12V Pump Box -->
+  <rect x="1305" y="410" width="96" height="105" class="box"/>
+  <text x="1353" y="438" class="box-title">WATER</text>
+  <text x="1353" y="454" class="box-title">PUMP</text>
+  <text x="1353" y="472" class="box-sub">12V DC</text>
+  <text x="1315" y="488" class="pin" fill="#c084fc">+</text>
+  <text x="1378" y="488" class="pin">-</text>
+  <!-- COM to +12V, NO to Pump +, Pump - to GND -->
+  <polyline points="1275,440 1292,440 1292,214" fill="none" stroke="#ff3b5c" stroke-width="2"/><circle cx="1292" cy="214" r="3.5" fill="#ff3b5c"/>
+  <line x1="1275" y1="482" x2="1305" y2="482" stroke="#c084fc" stroke-width="2.5"/>
+  <polyline points="1390,482 1390,262 1370,262" fill="none" stroke="#e2e8f0" stroke-width="2"/><circle cx="1370" cy="262" r="3.5" fill="#e2e8f0"/>
+
+  <!-- ESP32 Power Connections (3V3, VIN, GND) -->
+  <line x1="1285" y1="700" x2="1285" y2="286" stroke="#fbbf24" stroke-width="2.5"/><circle cx="1285" cy="286" r="4" fill="#fbbf24"/>
+  <line x1="1330" y1="700" x2="1330" y2="238" stroke="#fb923c" stroke-width="3"/><circle cx="1330" cy="238" r="4" fill="#fb923c"/>
+  <line x1="1370" y1="700" x2="1370" y2="262" stroke="#e2e8f0" stroke-width="2.5"/><circle cx="1370" cy="262" r="4" fill="#e2e8f0"/>
+
+  <!-- ESP32 DEVKIT -->
+  <rect x="44" y="700" width="1356" height="118" class="box" stroke="#38bdf8" stroke-width="2"/>
+  <text x="720" y="772" class="title" text-anchor="middle">ESP32 DEVKIT V1</text>
+  <text x="720" y="794" class="sub" text-anchor="middle">Pins ordered left-to-right to match schematic connections (all ADC pins on ADC1 so WiFi stays interference-free)</text>
+
+  <text x="119" y="724" class="gpio">GPIO35</text>
+  <text x="289" y="724" class="gpio">GPIO4</text>
+  <text x="459" y="724" class="gpio">GPIO34</text>
+  <text x="629" y="724" class="gpio">GPIO27</text>
+  <text x="938" y="724" class="gpio">GPIO16 RX2</text>
+  <text x="986" y="724" class="gpio" fill="#c084fc">GPIO18</text>
+  <text x="1034" y="724" class="gpio" fill="#c084fc">GPIO19</text>
+  <text x="1082" y="724" class="gpio">GPIO17 TX2</text>
+  <text x="1202" y="724" class="gpio" fill="#c084fc">GPIO23</text>
+  <text x="1285" y="724" class="gpio" fill="#fbbf24">3V3</text>
+  <text x="1330" y="724" class="gpio" fill="#fb923c">VIN (5V)</text>
+  <text x="1370" y="724" class="gpio" fill="#e2e8f0">GND</text>
+</svg>

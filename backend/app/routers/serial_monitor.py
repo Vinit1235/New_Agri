@@ -54,9 +54,12 @@ def _parse_telemetry_line(line: str) -> Optional[dict]:
         for p in parts:
             if "=" in p:
                 k, v = p.split("=", 1)
-                # Strip units
-                for unit in ["%", "C", "NTU", "L/m", "L"]:
-                    v = v.rstrip(unit)
+                # Strip known trailing units without mangling ON/OFF strings
+                if v not in ("ON", "OFF"):
+                    for unit in ("%", "C", "NTU", "L/m", "L"):
+                        if v.endswith(unit):
+                            v = v[: -len(unit)]
+                            break
                 try:
                     result[k] = float(v)
                 except ValueError:
@@ -99,10 +102,20 @@ def _reader_thread():
                                 dev = db.query(models.Device).filter(models.Device.device_id == 'esp32-01').first()
                                 dev_id = dev.id if dev else 1
                                 f_id = dev.field_id if (dev and dev.field_id) else 1
+                                def _valid_pos(val):
+                                    return val if (isinstance(val, (int, float)) and val >= 0) else None
+
+                                soil_t = parsed.get("SoilT")
                                 r = models.SensorReading(
                                     moisture=parsed.get("M"),
                                     temperature=parsed.get("T"),
                                     humidity=parsed.get("RH"),
+                                    soil_temperature=soil_t if (isinstance(soil_t, (int, float)) and soil_t > -30) else None,
+                                    ph=_valid_pos(parsed.get("pH")),
+                                    ec_dsm=_valid_pos(parsed.get("EC")),
+                                    nitrogen=_valid_pos(parsed.get("N")),
+                                    phosphorus=_valid_pos(parsed.get("P")),
+                                    potassium=_valid_pos(parsed.get("K")),
                                     turbidity_ntu=parsed.get("Turb"),
                                     flow_rate_lpm=parsed.get("Flow"),
                                     session_volume_L=parsed.get("Sess"),

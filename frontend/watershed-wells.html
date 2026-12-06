@@ -99,7 +99,37 @@
     <div class="hero-bar">
       <div>
         <h1>Micro-Watershed, Dug Wells &amp; Farm Ponds</h1>
-        <p>Micro-watershed runoff &amp; drought analytics, high-resolution dug well &amp; farm pond detection, and 10m Sentinel-2 MNDWI resolution guidance.</p>
+        <p id="fieldSubtitle">Loading field &amp; watershed snapshot from database...</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input type="file" id="geojsonFileInput" accept=".geojson,.json,application/geo+json,application/json" style="display:none;" onchange="handleGeoJsonFile(this.files[0])" />
+        <button onclick="document.getElementById('geojsonFileInput').click()" style="background:#2E7D32;color:#fff;border:none;border-radius:10px;padding:8px 14px;font-weight:600;font-size:13px;cursor:pointer;">
+          <i class="fas fa-upload"></i> Upload GeoJSON to DB
+        </button>
+        <button onclick="toggleGeoJsonModal()" style="background:#0288D1;color:#fff;border:none;border-radius:10px;padding:8px 14px;font-weight:600;font-size:13px;cursor:pointer;">
+          <i class="fas fa-code"></i> Paste GeoJSON
+        </button>
+        <button onclick="loadWatershed(true)" style="background:transparent;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 14px;font-weight:600;font-size:13px;cursor:pointer;">
+          <i class="fas fa-sync-alt"></i> Refresh
+        </button>
+        <a id="exportGeoJsonLink" href="#" onclick="exportDbGeoJson(event)" style="background:transparent;color:var(--primary);border:1px solid var(--primary);border-radius:10px;padding:8px 14px;font-weight:600;font-size:13px;text-decoration:none;">
+          <i class="fas fa-download"></i> Export DB GeoJSON
+        </a>
+      </div>
+    </div>
+
+    <div id="geoJsonModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:200;align-items:center;justify-content:center;padding:20px;">
+      <div class="card" style="max-width:600px;width:100%;">
+        <h2 style="justify-content:space-between;">
+          <span><i class="fas fa-draw-polygon" style="color:#2E7D32;"></i> Store Field GeoJSON in Database</span>
+          <button onclick="toggleGeoJsonModal()" style="background:none;border:none;font-size:20px;cursor:pointer;color:var(--muted);">&times;</button>
+        </h2>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Paste a GeoJSON <code>Polygon</code>, <code>Feature</code>, or <code>FeatureCollection</code> (such as <code>one_field.geojson</code>). It will be saved to SQLite and used for watershed &amp; well detection.</p>
+        <textarea id="geoJsonTextarea" style="width:100%;height:170px;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-family:monospace;font-size:12px;" placeholder='{"type":"FeatureCollection","features":[...]}'></textarea>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px;">
+          <button onclick="toggleGeoJsonModal()" style="padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;">Cancel</button>
+          <button onclick="savePastedGeoJson()" style="padding:8px 16px;border-radius:10px;border:none;background:#2E7D32;color:#fff;font-weight:700;cursor:pointer;">Save GeoJSON to DB</button>
+        </div>
       </div>
     </div>
 
@@ -157,54 +187,132 @@
     const fieldId = typeof currentFieldId === 'function' ? currentFieldId() : 1;
     let map = null;
     let markerGroup = null;
+    let polyGroup = null;
 
-    function initMap(lat, lon) {
+    function safeAuthHeaders(extra = {}) {
+      const token = typeof getToken === 'function' ? getToken() : localStorage.getItem('krishi_token');
+      return token ? { 'Authorization': `Bearer ${token}`, ...extra } : { ...extra };
+    }
+
+    function initMap(lat, lon, label) {
       if (!map) {
         map = L.map('watershedMap').setView([lat, lon], 16);
         L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
           maxZoom: 19,
           attribution: 'Esri World Imagery'
         }).addTo(map);
+        polyGroup = L.layerGroup().addTo(map);
         markerGroup = L.layerGroup().addTo(map);
       } else {
         map.setView([lat, lon], 16);
+        if (polyGroup) polyGroup.clearLayers();
       }
-      L.marker([lat, lon]).addTo(markerGroup).bindPopup(`Field #${fieldId}`).openPopup();
+      if (markerGroup) markerGroup.clearLayers();
+      L.marker([lat, lon]).addTo(markerGroup).bindPopup(label || `Field #${fieldId}`).openPopup();
     }
 
-    async function loadWatershed() {
+    async function loadWatershed(forceRefresh = false) {
       try {
-        const [wsResp, fResp] = await Promise.all([
-          fetch(`${API_BASE}/api/fields/${fieldId}/watershed`),
-          fetch(`${API_BASE}/api/fields/${fieldId}`)
-        ]);
-        const fieldData = fResp.ok ? await fResp.json() : null;
-        if (wsResp.ok) {
-          const data = await wsResp.json();
-          const ws = data.watershed || {};
-          document.getElementById('wsId').textContent = ws.micro_watershed_id || '--';
-          document.getElementById('wsRunoff').textContent = `${ws.fortnightly_runoff_mm ?? '--'} mm`;
-          document.getElementById('wsRain').textContent = `${ws.annual_rainfall_mm ?? '--'} mm`;
-          document.getElementById('wsDrought').textContent = `${ws.drought_risk || '--'} (${ws.drought_incidence_index ?? '--'})`;
-          document.getElementById('wsCensus').textContent = ws.census_waterbodies_within_5km ?? '--';
+        const url = `${API_BASE}/api/fields/${fieldId}/watershed${forceRefresh ? '?refresh=true' : ''}`;
+        const wsResp = await fetch(url, { headers: safeAuthHeaders() });
+        if (!wsResp.ok) {
+          document.getElementById('fieldSubtitle').textContent = 'Could not load field watershed from database.';
+          return;
+        }
+        const data = await wsResp.json();
+        const ws = data.watershed || {};
+        document.getElementById('wsId').textContent = ws.micro_watershed_id || '--';
+        document.getElementById('wsRunoff').textContent = `${ws.fortnightly_runoff_mm ?? '--'} mm`;
+        document.getElementById('wsRain').textContent = `${ws.annual_rainfall_mm ?? '--'} mm`;
+        document.getElementById('wsDrought').textContent = `${ws.drought_risk || '--'} (${ws.drought_incidence_index ?? '--'})`;
+        document.getElementById('wsCensus').textContent = ws.census_waterbodies_within_5km ?? '--';
 
-          const adv = data.sentinel_resolution_advisory || {};
-          document.getElementById('roorkeeAdvisory').innerHTML =
-            `<strong>${adv.sensor || 'Sentinel-2 Resolution Advisory'}:</strong> ${adv.note || ''}`;
+        const polyStatus = data.field_polygon ? 'GeoJSON boundary stored in DB' : 'Point coordinates only (upload GeoJSON to store boundary)';
+        document.getElementById('fieldSubtitle').textContent =
+          `Field #${data.field_id}: ${data.field_name || 'Farm'} (${data.crop_type || 'general'}) · ${Number(data.lat).toFixed(5)}, ${Number(data.lon).toFixed(5)} · ${polyStatus} · Source: DB (${ws.source || 'persisted'})`;
 
-          initMap(data.lat || 30.894, data.lon || 75.8415);
-          if (fieldData && fieldData.polygon && map) {
-            const polyLayer = L.geoJSON(fieldData.polygon, {
-              style: { color: '#2E7D32', weight: 3, fillOpacity: 0.15 }
-            }).addTo(map);
+        const adv = data.sentinel_resolution_advisory || {};
+        const lu = ws.land_use_pct
+          ? `<div style="margin-top:6px;font-size:12px;"><strong>Land Use:</strong> Cropland ${ws.land_use_pct.cropland}% · Fallow ${ws.land_use_pct.fallow}% · Waterbodies ${ws.land_use_pct.waterbodies}% · Built-up/Scrub ${ws.land_use_pct.built_up_and_scrub}%</div>`
+          : '';
+        document.getElementById('roorkeeAdvisory').innerHTML =
+          `<strong>${adv.sensor || 'Sentinel-2 Resolution Advisory'}:</strong> ${adv.note || ''}${lu}`;
+
+        initMap(data.lat, data.lon, `Field #${data.field_id} — ${data.field_name || ''}`);
+        if (data.field_polygon && map && polyGroup) {
+          const polyLayer = L.geoJSON(data.field_polygon, {
+            style: { color: '#2E7D32', weight: 3, fillOpacity: 0.18 }
+          }).addTo(polyGroup);
+          if (polyLayer.getBounds().isValid()) {
             map.fitBounds(polyLayer.getBounds(), { padding: [24, 24] });
           }
-        } else {
-          initMap(30.894, 75.8415);
+        }
+        if (data.saved_water_structures && Array.isArray(data.saved_water_structures.features)) {
+          renderDetectedFeatures({
+            ...data.saved_water_structures,
+            source: `DB (${data.saved_water_structures.source || 'saved'})`,
+          });
         }
       } catch (e) {
-        initMap(30.894, 75.8415);
+        console.error('Watershed load failed:', e);
+        document.getElementById('fieldSubtitle').textContent = 'Error connecting to backend database.';
       }
+    }
+
+    function toggleGeoJsonModal() {
+      const m = document.getElementById('geoJsonModal');
+      m.style.display = (m.style.display === 'flex') ? 'none' : 'flex';
+    }
+
+    async function saveGeoJsonObject(obj) {
+      const resp = await fetch(`${API_BASE}/api/fields/${fieldId}/geojson`, {
+        method: 'POST',
+        headers: safeAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(obj),
+      });
+      const res = await resp.json();
+      if (!resp.ok) {
+        alert(res.detail || 'Failed to save GeoJSON to database.');
+        return;
+      }
+      await loadWatershed(false);
+    }
+
+    async function handleGeoJsonFile(file) {
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const obj = JSON.parse(text);
+        await saveGeoJsonObject(obj);
+      } catch (e) {
+        alert('Invalid GeoJSON file: ' + e.message);
+      }
+    }
+
+    async function savePastedGeoJson() {
+      const raw = document.getElementById('geoJsonTextarea').value.trim();
+      if (!raw) return;
+      try {
+        const obj = JSON.parse(raw);
+        toggleGeoJsonModal();
+        await saveGeoJsonObject(obj);
+      } catch (e) {
+        alert('Invalid JSON: ' + e.message);
+      }
+    }
+
+    async function exportDbGeoJson(evt) {
+      evt.preventDefault();
+      try {
+        const resp = await fetch(`${API_BASE}/api/fields/${fieldId}/watershed/geojson`, { headers: safeAuthHeaders() });
+        if (!resp.ok) return;
+        const fc = await resp.json();
+        const blob = new Blob([JSON.stringify(fc, null, 2)], { type: 'application/geo+json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `field_${fieldId}_watershed.geojson`;
+        a.click();
+      } catch (e) {}
     }
 
     function renderDetectedFeatures(data) {
@@ -236,7 +344,10 @@
       if (btn) btn.disabled = true;
       box.textContent = 'Fetching high-res satellite tile for field geolocation & scanning for wells/ponds...';
       try {
-        const resp = await fetch(`${API_BASE}/api/fields/${fieldId}/scan-geolocation-water`, { method: 'POST' });
+        const resp = await fetch(`${API_BASE}/api/fields/${fieldId}/scan-geolocation-water`, {
+          method: 'POST',
+          headers: safeAuthHeaders(),
+        });
         const data = await resp.json();
         if (!resp.ok) {
           box.textContent = data.detail || 'Geolocation scan failed.';
@@ -259,6 +370,7 @@
       try {
         const resp = await fetch(`${API_BASE}/api/fields/${fieldId}/detect-water-features`, {
           method: 'POST',
+          headers: safeAuthHeaders(),
           body: form
         });
         const data = await resp.json();

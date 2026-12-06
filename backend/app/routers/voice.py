@@ -37,6 +37,12 @@ class ChatRequest(BaseModel):
     moisture: Optional[float] = None
     humidity: Optional[float] = None
     temperature: Optional[float] = None
+    soil_temperature: Optional[float] = None
+    ph: Optional[float] = None
+    ec_dsm: Optional[float] = None
+    nitrogen: Optional[float] = None
+    phosphorus: Optional[float] = None
+    potassium: Optional[float] = None
     last_action: Optional[str] = None
     language: Optional[str] = None
     
@@ -232,9 +238,15 @@ async def voice_chat(
         if reading:
             context = {
                 "field_name": field_name,
-                "moisture": round(reading.moisture, 1) if reading.moisture else 0,
-                "humidity": round(reading.humidity, 1) if reading.humidity else 0,
-                "temperature": round(reading.temperature, 1) if reading.temperature else 0,
+                "moisture": round(reading.moisture, 1) if reading.moisture is not None else 0,
+                "humidity": round(reading.humidity, 1) if reading.humidity is not None else 0,
+                "temperature": round(reading.temperature, 1) if reading.temperature is not None else 0,
+                "soil_temperature": round(reading.soil_temperature, 1) if reading.soil_temperature is not None else None,
+                "ph": round(reading.ph, 2) if reading.ph is not None else None,
+                "ec_dsm": round(reading.ec_dsm, 2) if reading.ec_dsm is not None else None,
+                "nitrogen": round(reading.nitrogen, 0) if reading.nitrogen is not None else None,
+                "phosphorus": round(reading.phosphorus, 0) if reading.phosphorus is not None else None,
+                "potassium": round(reading.potassium, 0) if reading.potassium is not None else None,
                 "timestamp": reading.timestamp.strftime("%Y-%m-%d %H:%M"),
                 "source": "live_database"
             }
@@ -244,16 +256,26 @@ async def voice_chat(
                 "moisture": request.moisture or 0,
                 "humidity": request.humidity or 0,
                 "temperature": request.temperature or 0,
+                "ph": request.ph,
+                "ec_dsm": request.ec_dsm,
+                "nitrogen": request.nitrogen,
+                "phosphorus": request.phosphorus,
+                "potassium": request.potassium,
                 "source": "no_data_available"
             }
     
-    elif any([request.moisture, request.humidity, request.temperature]):
+    elif any([request.moisture, request.humidity, request.temperature, request.ph, request.nitrogen]):
         # Mode 2: Use manual overrides
         context = {
             "field_name": "Demo Field",
             "moisture": request.moisture or 28.5,
             "humidity": request.humidity or 60.0,
             "temperature": request.temperature or 28.0,
+            "ph": request.ph,
+            "ec_dsm": request.ec_dsm,
+            "nitrogen": request.nitrogen,
+            "phosphorus": request.phosphorus,
+            "potassium": request.potassium,
             "last_action": request.last_action or "Monitoring",
             "source": "manual_override"
         }
@@ -283,6 +305,10 @@ Field: {context.get('field_name', 'Farm')}
 Soil Moisture: {context.get('moisture', 0)}%
 Air Humidity: {context.get('humidity', 0)}%
 Temperature: {context.get('temperature', 0)}°C
+{f"Soil Temp: {context['soil_temperature']}°C" if context.get('soil_temperature') is not None else ""}
+{f"Soil pH: {context['ph']}" if context.get('ph') is not None else ""}
+{f"Soil EC (Salinity): {context['ec_dsm']} dS/m" if context.get('ec_dsm') is not None else ""}
+{f"Soil NPK (mg/kg): N={context['nitrogen']}, P={context['phosphorus']}, K={context['potassium']}" if context.get('nitrogen') is not None else ""}
 {f"Last Action: {context.get('last_action', 'Monitoring')}" if 'last_action' in context else ""}
 {f"Data from: {context.get('timestamp', 'Now')}" if 'timestamp' in context else ""}
 
@@ -293,7 +319,9 @@ Temperature: {context.get('temperature', 0)}°C
 4. High humidity (>80%) → Risk of fungal diseases
 5. Temperature >40°C → Heat stress, recommend shade/irrigation
 6. Temperature <10°C → Cold stress, recommend crop covers
-7. Never invent numbers - only use the data provided above
+7. EC >= 4.0 dS/m → High salinity, advise leaching before fertilizing
+8. pH < 5.5 → Acidic (suggest lime); pH > 8.0 → Alkaline (suggest gypsum)
+9. Never invent numbers - only use the data provided above
 
 **FARMER'S QUESTION:**
 {request.text}

@@ -41,6 +41,13 @@ def _serialize_reading(r: models.SensorReading) -> schemas.ReadingOut:
         moisture=r.moisture,
         temperature=r.temperature,
         humidity=r.humidity,
+        # NPK 7-in-1 RS485 fields
+        soil_temperature=r.soil_temperature,
+        ph=r.ph,
+        ec_dsm=r.ec_dsm,
+        nitrogen=r.nitrogen,
+        phosphorus=r.phosphorus,
+        potassium=r.potassium,
         # v3.0 fields
         turbidity_ntu=r.turbidity_ntu,
         flow_rate_lpm=r.flow_rate_lpm,

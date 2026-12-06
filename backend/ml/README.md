@@ -130,3 +130,30 @@ For the firmware, the team should:
    pins (the mapping is also encoded in
    `app/services/soil_model.derive_pump_fertilizer` if you want a
    Python-side mirror).
+
+---
+
+## NPK 7-in-1 Models & Hugging Face Pretrained Compatibility Audit
+
+`backend/ml/train_npk_models.py` trains three local `scikit-learn` models using the datasets in `datasets/` and saves them to `backend/ml/artifacts/`:
+
+| Artifact | Dataset | Algorithm & Metrics | Inputs |
+|---|---|---|---|
+| `crop_model.joblib` | `Crop_recommendation.csv` (2,200 rows) | `RandomForestClassifier` (99.5% 5-fold CV, 99.32% test accuracy) | `N, P, K, temperature, humidity, ph, rainfall` |
+| `fertilizer_model.joblib` | `Crop_Yield_Fertilizer.csv` (25,000 rows) | `RandomForestClassifier` + `OneHotEncoder` (94.88% test accuracy across 9 fertilizers) | `N, P, K, temperature, humidity, ph, label` |
+| `yield_npk_model.joblib` | `Crop_Yield_Fertilizer.csv` (25,000 rows) | `RandomForestRegressor` (test R² = 0.8918, RMSE = 5.23 index units) | `N, P, K, temperature, humidity, ph, label` |
+| `npk_models_meta.json` | `crop_npk_targets.csv` + agronomic defaults | Per-crop target N/P/K/pH/moisture bands (31 crops) | Used for kg/ha Urea/DAP/MOP dosing & ESP32 gating |
+
+### Why Pretrained Hugging Face Models Are Not Used Directly at Runtime
+
+We inspected and tested public Hugging Face agricultural models and found two hard compatibility blockers:
+
+1. **Scikit-learn Pickle Binary Incompatibility (`scikit-learn` 1.2.x vs 1.9.1):**
+   * `Novadotgg/Crop-recommendation` (`crop.pkl`, 6.78 MB) was pickled with `scikit-learn 1.2.2`. Loading it in `backend/.venv` (`scikit-learn 1.9.1`) raises:
+     `InconsistentVersionWarning` followed by `ValueError: node array from the pickle has an incompatible dtype` (because scikit-learn 1.3+ added `missing_go_to_left` to the Cython tree `node` struct).
+   * Even if downgraded, `Novadotgg/Crop-recommendation` uses the same 7-feature `Crop_recommendation.csv` schema that our local `crop_model.joblib` already trains cleanly on at 99.5% CV accuracy.
+2. **Feature / Unit Mismatch with RS485 NPK 7-in-1 Hardware:**
+   * `Kabiru/NPKRecommender` (`ModelV2.joblib`, 53.79 MB), `GodfreyOwino/NPK_needs_mode2` (`npk_needs_model.joblib`, 190.09 MB), `GodfreyOwino/NPK_prediction_model2`, and `DNgigi/FertiliserApplication` (`categorical_model.joblib` + `numerical_model.joblib`, 176 MB) require laboratory soil-test inputs (**Organic Carbon**, **Total Nitrogen %**, **Mehlich-3 Phosphorus**, **Exchangeable Potassium**, **Target Yield**, **Field Size**) that an RS485 NPK 7-in-1 probe (`mg/kg`, `dS/m`, `pH`, `%`) does not measure.
+   * `AventIQ-AI/Crop_Recommendation` wraps tabular numbers into a fine-tuned DistilBERT text classifier (~260 MB PyTorch footprint), adding unnecessary latency and RAM overhead compared to a 2 MB Random Forest.
+
+**Conclusion:** Training `crop_model.joblib`, `fertilizer_model.joblib`, and `yield_npk_model.joblib` locally with `backend/ml/train_npk_models.py` avoids cross-version pickle crashes, matches the exact RS485 NPK 7-in-1 units, and keeps FastAPI self-contained with zero external hub downloads at runtime.

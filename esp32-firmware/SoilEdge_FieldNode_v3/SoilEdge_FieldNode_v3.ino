@@ -2,13 +2,17 @@
  * =============================================================================
  *  SoilEdge Field Node -- v3.0  (Multi-Sensor + Flow Metering Edition)
  *
- *  Hardware wiring (per breadboard map):
- *    GPIO32 -> Soil Moisture AO       (ADC1, switched via 2N2222 on GPIO25)
- *    GPIO4  -> DHT11 Data pin         (10k pull-up to 3V3)
- *    GPIO34 -> Turbidity AO           (ADC1, 5V through 5.6k/10k divider)
- *    GPIO27 -> Water Flow Sensor sig  (hall-effect FALLING-edge, 10k pull-up 3V3)
- *    GPIO25 -> Soil-power transistor base (1k resistor -> 2N2222 base)
- *    GPIO26 -> Relay / pump
+ *  Hardware wiring (per schematic):
+ *    GPIO35 -> HW-103 Soil Moisture AO  (ADC1_CH7, 3.3V direct, no switch)
+ *    GPIO4  -> DHT11 Data pin           (10k pull-up to 3V3)
+ *    GPIO34 -> Turbidity AO             (5V through 5.6k/10k divider)
+ *    GPIO27 -> Water Flow Sensor sig    (5V hall-effect FALLING-edge, 10k pull-up 3V3)
+ *    GPIO16 -> MAX485 RO (RX2)          (3.3V powered MAX485 <-> NPK 7-in-1 RS485)
+ *    GPIO17 -> MAX485 DI (TX2)
+ *    GPIO18 -> MAX485 RE
+ *    GPIO19 -> MAX485 DE
+ *    GPIO23 -> Relay IN1 (K1 Water Pump, active-LOW)
+ *    GPIO22 -> Relay IN2 (K2 Fertilizer Valve, active-LOW)
  *
  *  New in v3.0:
  *    - Flow rate (L/min) via ISR pulse counting on GPIO27
@@ -44,20 +48,25 @@ const char* password = "abhi#302";
 // ---------------------------------------------------------------------------
 // Backend
 // ---------------------------------------------------------------------------
-const char* API_BASE        = "http://10.39.34.52:8000";
+const char* API_BASE        = "http://172.16.58.216:8000"; // Match your PC's Wi-Fi IPv4 from ipconfig
 const char* DEVICE_TOKEN    = "esp32_secret_token_123";
 const char* DEVICE_ID       = "esp32-01";
 const bool  SEND_TO_BACKEND = true;
 
 // ---------------------------------------------------------------------------
-// Pin Definitions  (must match breadboard map)
+// Pin Definitions  (exact match to wiring schematic)
 // ---------------------------------------------------------------------------
-#define SOIL_PIN        32   // Soil moisture AO   GPIO32  ADC1_CH4
+#define SOIL_PIN        35   // HW-103 Moisture AO GPIO35  ADC1_CH7 (3.3V direct)
 #define DHTPIN           4   // DHT11 data         GPIO4
 #define DHTTYPE      DHT11
 #define TURBIDITY_PIN   34   // Turbidity AO       GPIO34  ADC1_CH6
 #define FLOW_PIN        27   // Flow sensor signal GPIO27
-#define SOIL_POWER_PIN  25   // 2N2222 base        GPIO25
+#define RS485_RX_PIN    16   // MAX485 RO (RX2)    GPIO16
+#define RS485_TX_PIN    17   // MAX485 DI (TX2)    GPIO17
+#define RS485_RE_PIN    18   // MAX485 RE          GPIO18
+#define RS485_DE_PIN    19   // MAX485 DE          GPIO19
+#define MODBUS_SLAVE_ID 0x01
+#define MODBUS_TIMEOUT_MS 350
 
 // Active-Low Hardware Relays (GPIO 23 for Pump, GPIO 22 for Solenoid Valve)
 #define PIN_PUMP_RELAY       23   // Main Pump Relay (GPIO 23)
@@ -151,6 +160,198 @@ volatile unsigned long pulseCount   = 0;      // ISR accumulator
 unsigned long          lastFlowCalc = 0;
 float                  flowRateLPM  = 0.0f;   // current flow rate (L/min)
 float                  sessionVolL  = 0.0f;   // litres pumped this irrigation session
+
+// NPK 7-in-1 RS485 Modbus RTU state
+HardwareSerial RS485Serial(2);
+enum ProbeMapType { MAP_UNKNOWN = 0, MAP_CONTIGUOUS = 1, MAP_SCATTERED = 2 };
+bool          npkProbeOnline     = false;
+int           activeModbusBaud   = 4800;
+ProbeMapType  activeModbusMap    = MAP_UNKNOWN;
+uint8_t       modbusConsecFails  = 0;
+float         npkMoisture        = -1.0f;
+float         npkSoilTemp        = -1.0f;
+float         npkEcDsm           = -1.0f;
+float         npkPh              = -1.0f;
+int           npkNitrogen        = -1;
+int           npkPhosphorus      = -1;
+int           npkPotassium       = -1;
+int           lastActionCode     = 0;
+const unsigned long MAX_FERT_PULSE_MS = 30000; // 30s safety cap per fertigation pulse
+
+uint16_t modbusCRC16(const uint8_t* buf, size_t len) {
+  uint16_t crc = 0xFFFF;
+  for (size_t i = 0; i < len; i++) {
+    crc ^= buf[i];
+    for (uint8_t b = 0; b < 8; b++) {
+      if (crc & 0x0001) { crc >>= 1; crc ^= 0xA001; }
+      else crc >>= 1;
+    }
+  }
+  return crc;
+}
+
+bool modbusReadRegisters(uint16_t startReg, uint16_t count, uint16_t* outRegs) {
+  if (count == 0 || count > 16) return false;
+  uint8_t req[8] = {
+    MODBUS_SLAVE_ID, 0x03,
+    (uint8_t)(startReg >> 8), (uint8_t)(startReg & 0xFF),
+    (uint8_t)(count >> 8), (uint8_t)(count & 0xFF), 0, 0
+  };
+  uint16_t crc = modbusCRC16(req, 6);
+  req[6] = (uint8_t)(crc & 0xFF);
+  req[7] = (uint8_t)(crc >> 8);
+
+  while (RS485Serial.available()) RS485Serial.read();
+  digitalWrite(RS485_RE_PIN, HIGH);
+  digitalWrite(RS485_DE_PIN, HIGH);
+  delayMicroseconds(80);
+  RS485Serial.write(req, 8);
+  RS485Serial.flush();
+  delayMicroseconds(80);
+  digitalWrite(RS485_DE_PIN, LOW);
+  digitalWrite(RS485_RE_PIN, LOW);
+
+  const size_t expectedLen = 5 + (count * 2);
+  uint8_t resp[40];
+  size_t idx = 0;
+  unsigned long t0 = millis();
+  while (idx < expectedLen && (millis() - t0) < MODBUS_TIMEOUT_MS) {
+    if (RS485Serial.available()) resp[idx++] = (uint8_t)RS485Serial.read();
+    else delay(2);
+  }
+  if (idx < expectedLen || resp[0] != MODBUS_SLAVE_ID || resp[1] != 0x03 || resp[2] != (uint8_t)(count * 2)) return false;
+  uint16_t rxCRC = (uint16_t)resp[expectedLen - 2] | ((uint16_t)resp[expectedLen - 1] << 8);
+  if (rxCRC != modbusCRC16(resp, expectedLen - 2)) return false;
+
+  for (uint16_t i = 0; i < count; i++) {
+    outRegs[i] = ((uint16_t)resp[3 + i * 2] << 8) | (uint16_t)resp[4 + i * 2];
+  }
+  return true;
+}
+
+void beginRS485AtBaud(int baud) {
+  pinMode(RS485_RE_PIN, OUTPUT);
+  pinMode(RS485_DE_PIN, OUTPUT);
+  digitalWrite(RS485_RE_PIN, LOW);
+  digitalWrite(RS485_DE_PIN, LOW);
+  RS485Serial.end();
+  RS485Serial.begin(baud, SERIAL_8N1, RS485_RX_PIN, RS485_TX_PIN);
+  delay(30);
+}
+
+bool probeRS485Configuration() {
+  const int bauds[2] = {4800, 9600};
+  uint16_t regs[7];
+  for (int b = 0; b < 2; b++) {
+    beginRS485AtBaud(bauds[b]);
+    if (modbusReadRegisters(0x0000, 7, regs) && regs[0] <= 1000 && (regs[3] / 10.0f) <= 14.0f) {
+      activeModbusBaud = bauds[b];
+      activeModbusMap = MAP_CONTIGUOUS;
+      Serial.printf("[RS485] Detected Contiguous Map (0x0000-0x0006) @ %d bps\n", activeModbusBaud);
+      return true;
+    }
+    delay(40);
+    if (modbusReadRegisters(0x001E, 3, regs)) {
+      activeModbusBaud = bauds[b];
+      activeModbusMap = MAP_SCATTERED;
+      Serial.printf("[RS485] Detected Scattered JXBS Map (0x001E-0x0020) @ %d bps\n", activeModbusBaud);
+      return true;
+    }
+    delay(40);
+  }
+  return false;
+}
+
+bool readNPK7in1Probe() {
+  if (activeModbusMap == MAP_UNKNOWN && !probeRS485Configuration()) {
+    npkProbeOnline = false;
+    return false;
+  }
+  uint16_t regs[7];
+  if (activeModbusMap == MAP_CONTIGUOUS) {
+    if (!modbusReadRegisters(0x0000, 7, regs)) {
+      if (++modbusConsecFails >= 3) { activeModbusMap = MAP_UNKNOWN; npkProbeOnline = false; }
+      return false;
+    }
+    modbusConsecFails = 0;
+    npkProbeOnline = true;
+    npkMoisture   = constrain(regs[0] / 10.0f, 0.0f, 100.0f);
+    npkSoilTemp   = ((int16_t)regs[1]) / 10.0f;
+    npkEcDsm      = regs[2] / 1000.0f;
+    npkPh         = constrain((regs[3] > 140 ? regs[3] / 100.0f : regs[3] / 10.0f), 0.0f, 14.0f);
+    npkNitrogen   = (int)regs[4];
+    npkPhosphorus = (int)regs[5];
+    npkPotassium  = (int)regs[6];
+    return true;
+  }
+  uint16_t mt[2], phReg = 0, ecReg = 0, npk[3];
+  bool okMT = modbusReadRegisters(0x0002, 2, mt) || modbusReadRegisters(0x0012, 2, mt);
+  delay(25);
+  bool okPh = modbusReadRegisters(0x0006, 1, &phReg);
+  delay(25);
+  bool okEc = modbusReadRegisters(0x0015, 1, &ecReg);
+  delay(25);
+  bool okNpk = modbusReadRegisters(0x001E, 3, npk);
+  if (!(okMT && okNpk)) {
+    if (++modbusConsecFails >= 3) { activeModbusMap = MAP_UNKNOWN; npkProbeOnline = false; }
+    return false;
+  }
+  modbusConsecFails = 0;
+  npkProbeOnline = true;
+  npkMoisture = constrain(mt[0] / 10.0f, 0.0f, 100.0f);
+  npkSoilTemp = ((int16_t)mt[1]) / 10.0f;
+  if (okEc) npkEcDsm = ecReg / 1000.0f;
+  if (okPh) npkPh = constrain((phReg > 140 ? phReg / 100.0f : phReg / 10.0f), 0.0f, 14.0f);
+  npkNitrogen = (int)npk[0];
+  npkPhosphorus = (int)npk[1];
+  npkPotassium = (int)npk[2];
+  return true;
+}
+
+static int tree_classify(float ph, float temperature, float moisture, float ec) {
+  (void)ph;
+  if (ec <= 3.9000f) {
+    if (temperature <= 27.8000f) {
+      if (ec <= 3.5000f) return 0;
+      if (moisture <= 68.8529f) return 2;
+      return (moisture <= 70.0000f) ? 2 : 0;
+    } else {
+      if (ec <= 2.1000f) {
+        if (moisture <= 68.4000f) return 1;
+        return (moisture <= 70.0000f) ? 1 : 0;
+      } else {
+        if (moisture <= 69.6000f) return 2;
+        return (moisture <= 70.0000f) ? 2 : 0;
+      }
+    }
+  } else {
+    if (moisture <= 70.8000f) {
+      if (moisture <= 67.6000f) return 3;
+      return (moisture <= 70.0000f) ? 3 : 0;
+    }
+    return 0;
+  }
+}
+
+int safe_classify(float ph, float temp, float moist, float ecDsm) {
+  if (ecDsm >= 8.0f) return 4;
+  if (!isfinite(ph) || ph < 0.0f || ph > 14.0f) return 0;
+  if (!isfinite(ecDsm) || ecDsm < 0.0f || ecDsm > 25.0f) return 0;
+  if (!isfinite(moist) || moist < 0.0f || moist > 100.0f) return 0;
+  if (!isfinite(temp) || temp < -40.0f || temp > 80.0f) return 0;
+  return tree_classify(ph, temp, moist, ecDsm);
+}
+
+const char* actionNameForCode(int code) {
+  switch (code) {
+    case 0: return "Maintain regular soil monitoring";
+    case 1: return "Improve irrigation scheduling";
+    case 2: return "Use salt-tolerant crops / soil amendment";
+    case 3: return "Apply leaching and drainage control";
+    case 4: return "Immediate reclamation / salinity control";
+    default: return "STANDBY";
+  }
+}
 
 // ---------------------------------------------------------------------------
 // ISR  -- count hall-effect pulses (kept in IRAM for speed)
@@ -357,13 +558,11 @@ void evaluateIrrigationLogic(float moisture) {
 //  Web Dashboard (auto-refreshes every 4 s)
 // ===========================================================================
 void handleRoot() {
-  // Read all sensors
-  digitalWrite(SOIL_POWER_PIN, HIGH);
-  delay(10);
+  // Read HW-103 (3.3V direct, no switch) + NPK 7-in-1 RS485
   int   rawADC   = analogRead(SOIL_PIN);
   float soilV    = rawADC * (3.3f / 4095.0f);
-  float moisture = getSoilMoisturePercentage(rawADC);
-  digitalWrite(SOIL_POWER_PIN, LOW);
+  float hwMoist  = getSoilMoisturePercentage(rawADC);
+  float moisture = (npkProbeOnline && npkMoisture >= 0.0f) ? npkMoisture : hwMoist;
 
   float tempC    = dht.readTemperature();
   float humidity = dht.readHumidity();
@@ -523,12 +722,10 @@ void handleRoot() {
 //  JSON /data API endpoint
 // ===========================================================================
 void handleDataJson() {
-  digitalWrite(SOIL_POWER_PIN, HIGH);
-  delay(10);
   int   rawADC   = analogRead(SOIL_PIN);
   float soilV    = rawADC * (3.3f / 4095.0f);
-  float moisture = getSoilMoisturePercentage(rawADC);
-  digitalWrite(SOIL_POWER_PIN, LOW);
+  float hwMoist  = getSoilMoisturePercentage(rawADC);
+  float moisture = (npkProbeOnline && npkMoisture >= 0.0f) ? npkMoisture : hwMoist;
 
   float tempC    = dht.readTemperature();
   float humidity = dht.readHumidity();
@@ -543,6 +740,14 @@ void handleDataJson() {
   j += "\"device_id\":\""           + String(DEVICE_ID)               + "\",";
   j += "\"boot_count\":"            + String(rtc_boot_count)          + ",";
   j += "\"moisture\":"              + String(moisture, 2)             + ",";
+  j += "\"hw103_moisture\":"        + String(hwMoist, 2)              + ",";
+  j += "\"npk_online\":"            + String(npkProbeOnline ? "true" : "false") + ",";
+  j += "\"soil_temperature\":"      + (npkProbeOnline ? String(npkSoilTemp, 1) : "null") + ",";
+  j += "\"ph\":"                    + (npkProbeOnline && npkPh >= 0 ? String(npkPh, 2) : "null") + ",";
+  j += "\"ec_dsm\":"                + (npkProbeOnline && npkEcDsm >= 0 ? String(npkEcDsm, 3) : "null") + ",";
+  j += "\"nitrogen\":"              + (npkProbeOnline && npkNitrogen >= 0 ? String(npkNitrogen) : "null") + ",";
+  j += "\"phosphorus\":"            + (npkProbeOnline && npkPhosphorus >= 0 ? String(npkPhosphorus) : "null") + ",";
+  j += "\"potassium\":"             + (npkProbeOnline && npkPotassium >= 0 ? String(npkPotassium) : "null") + ",";
   j += "\"soil_raw\":"              + String(rawADC)                  + ",";
   j += "\"soil_voltage\":"          + String(soilV, 2)                + ",";
   j += "\"temperature\":"           + (isnan(tempC)    ? "null" : String(tempC, 2))    + ",";
@@ -589,20 +794,31 @@ void postTelemetryToBackend(float moisture, float temp, float humid,
   if (strlen(DEVICE_TOKEN) > 0)
     http.addHeader("Authorization", String("Bearer ") + DEVICE_TOKEN);
 
-  String action = pumpState ? "HYSTERESIS_IRRIGATION_ON" : "STANDBY";
+  String action = npkProbeOnline
+      ? String(actionNameForCode(lastActionCode))
+      : (pumpState ? "HYSTERESIS_IRRIGATION_ON" : "STANDBY");
   if (safetyCutoutActive) action = "SAFETY_CUTOUT_ENGAGED";
 
   String body;
-  body.reserve(512);
+  body.reserve(640);
   body = "{";
   body += "\"device_id\":\""       + String(DEVICE_ID)               + "\",";
   body += "\"moisture\":"          + String(moisture, 2)             + ",";
   body += "\"temperature\":"       + (isnan(temp)  ? "null" : String(temp, 2))       + ",";
   body += "\"humidity\":"          + (isnan(humid) ? "null" : String(humid, 2))     + ",";
+  if (npkProbeOnline) {
+    body += "\"soil_temperature\":" + String(npkSoilTemp, 1) + ",";
+    if (npkPh >= 0.0f)    body += "\"ph\":"         + String(npkPh, 2) + ",";
+    if (npkEcDsm >= 0.0f) body += "\"ec_dsm\":"     + String(npkEcDsm, 3) + ",";
+    if (npkNitrogen >= 0) body += "\"nitrogen\":"   + String(npkNitrogen) + ",";
+    if (npkPhosphorus>=0) body += "\"phosphorus\":" + String(npkPhosphorus) + ",";
+    if (npkPotassium >=0) body += "\"potassium\":"  + String(npkPotassium) + ",";
+  }
   body += "\"turbidity_ntu\":"     + String(turbNTU, 1)              + ",";
   body += "\"flow_rate_lpm\":"     + String(flowRateLPM, 3)          + ",";
   body += "\"session_volume_L\":"  + String(sessionVolL, 4)          + ",";
   body += "\"total_volume_L\":"    + String(rtc_total_volume_L, 4)   + ",";
+  body += "\"action\":"            + String(lastActionCode)          + ",";
   body += "\"pump\":"              + String(pumpState ? "true" : "false") + ",";
   body += "\"fertilizer\":"        + String(isFertilizerOn ? "true" : "false") + ",";
   body += "\"action_name\":\""     + action                          + "\"";
@@ -628,13 +844,10 @@ void setCorsHeaders() {
 
 void handleTelemetryApi() {
   setCorsHeaders();
-  
-  // Power soil sensor, read, cut power
-  digitalWrite(SOIL_POWER_PIN, HIGH);
-  delay(10);
+
   int rawADC = analogRead(SOIL_PIN);
-  float moisture = getSoilMoisturePercentage(rawADC);
-  digitalWrite(SOIL_POWER_PIN, LOW);
+  float hwMoist = getSoilMoisturePercentage(rawADC);
+  float moisture = (npkProbeOnline && npkMoisture >= 0.0f) ? npkMoisture : hwMoist;
 
   float tempC = dht.readTemperature();
   float humidity = dht.readHumidity();
@@ -702,8 +915,7 @@ void setup() {
   analogSetAttenuation(ADC_11db);         // 0-3.3V range on all ADC pins
   pinMode(SOIL_PIN,       INPUT);
   pinMode(TURBIDITY_PIN,  INPUT);
-  pinMode(SOIL_POWER_PIN, OUTPUT);
-  digitalWrite(SOIL_POWER_PIN, LOW);      // soil sensor power OFF on boot
+  probeRS485Configuration();
 
   // --- Boot Safe-State (Prevents Relay Clicks at Boot) ---
   digitalWrite(PIN_PUMP_RELAY,       RELAY_ACTIVE_LOW ? HIGH : LOW);
@@ -740,16 +952,15 @@ void setup() {
   // Deep-sleep duty cycle (sample -> act -> upload -> sleep)
   if (ENABLE_DEEP_SLEEP) {
     Serial.println("[Power] Ultra-low-power duty cycle ...");
-    digitalWrite(SOIL_POWER_PIN, HIGH);
-    delay(10);
     int   raw      = analogRead(SOIL_PIN);
-    float moisture = getSoilMoisturePercentage(raw);
+    float hwMoist  = getSoilMoisturePercentage(raw);
+    bool  gotProbe = readNPK7in1Probe();
+    float moisture = (gotProbe && npkMoisture >= 0.0f) ? npkMoisture : hwMoist;
     float tempC    = dht.readTemperature();
     float humidity = dht.readHumidity();
     float turbNTU  = readTurbidityNTU();
     delay(1000);
     updateFlowMeasurements();   // gather 1 s of pulses
-    digitalWrite(SOIL_POWER_PIN, LOW);
 
     if (!isnan(tempC) && !isnan(humidity)) {
       updateDepletionRate(moisture);
@@ -867,15 +1078,19 @@ void loop() {
   updateFlowMeasurements();
 
   unsigned long now = millis();
+  if (isFertilizerOn && (now - fertStartTime >= MAX_FERT_PULSE_MS)) {
+    setFertilizerValve(false);
+    Serial.println("[Fertilizer] 30s pulse safety cutoff reached.");
+  }
+
   if (now - lastUploadTime >= UPLOAD_INTERVAL_MS) {
     lastUploadTime = now;
 
-    // Power soil sensor, read, cut power
-    digitalWrite(SOIL_POWER_PIN, HIGH);
-    delay(10);
+    // HW-103 direct 3.3V read + RS485 NPK 7-in-1 probe
     int   rawADC   = analogRead(SOIL_PIN);
-    float moisture = getSoilMoisturePercentage(rawADC);
-    digitalWrite(SOIL_POWER_PIN, LOW);
+    float hwMoist  = getSoilMoisturePercentage(rawADC);
+    bool  gotProbe = readNPK7in1Probe();
+    float moisture = (gotProbe && npkMoisture >= 0.0f) ? npkMoisture : hwMoist;
 
     float tempC    = dht.readTemperature();
     float humidity = dht.readHumidity();
@@ -883,16 +1098,35 @@ void loop() {
 
     Serial.printf(
       "[Telemetry] M=%.1f%%  T=%.1fC  RH=%.1f%%  Turb=%.0f NTU  "
-      "Flow=%.2f L/m  Sess=%.3f L  Total=%.3f L  Pump=%s\n",
+      "Flow=%.2f L/m  Sess=%.3f L  Total=%.3f L  SoilT=%.1fC  pH=%.2f  EC=%.2f  N=%d  P=%d  K=%d  Pump=%s  Fert=%s\n",
       moisture, tempC, humidity, turbNTU,
       flowRateLPM, sessionVolL, rtc_total_volume_L,
-      pumpActive ? "ON" : "OFF");
+      gotProbe ? npkSoilTemp : -1.0f,
+      gotProbe ? npkPh : -1.0f,
+      gotProbe ? npkEcDsm : -1.0f,
+      gotProbe ? npkNitrogen : -1,
+      gotProbe ? npkPhosphorus : -1,
+      gotProbe ? npkPotassium : -1,
+      pumpActive ? "ON" : "OFF",
+      isFertilizerOn ? "ON" : "OFF");
 
-    if (!isnan(tempC) && !isnan(humidity)) {
-      updateDepletionRate(moisture);
-      evaluateIrrigationLogic(moisture);
-      if (SEND_TO_BACKEND)
-        postTelemetryToBackend(moisture, tempC, humidity, pumpActive, turbNTU);
+    if (gotProbe && npkPh >= 0.0f && npkEcDsm >= 0.0f) {
+      float tForModel = npkSoilTemp > -40.0f ? npkSoilTemp : (isnan(tempC) ? 25.0f : tempC);
+      lastActionCode = safe_classify(npkPh, tForModel, moisture, npkEcDsm);
+      bool safeSoil = (npkEcDsm < 2.2f) && (npkPh >= 5.8f && npkPh <= 7.8f) && (moisture >= 18.0f && moisture <= 45.0f);
+      bool npkDeficient = (npkNitrogen >= 0 && npkNitrogen < 60) || (npkPhosphorus >= 0 && npkPhosphorus < 30) || (npkPotassium >= 0 && npkPotassium < 30);
+      if (lastActionCode == 0 && safeSoil && npkDeficient && !isFertilizerOn) setFertilizerValve(true);
+      else if ((lastActionCode != 0 || !safeSoil || !npkDeficient) && isFertilizerOn) setFertilizerValve(false);
+    } else if (isFertilizerOn) {
+      setFertilizerValve(false);
     }
+
+    if (isnan(tempC) || isnan(humidity)) {
+      Serial.println("[DHT11] Temp/Humidity is NaN -> Check GPIO 4 (DATA), 3.3V VCC, GND, and pin order.");
+    }
+    updateDepletionRate(moisture);
+    evaluateIrrigationLogic(moisture);
+    if (SEND_TO_BACKEND)
+      postTelemetryToBackend(moisture, tempC, humidity, pumpActive, turbNTU);
   }
 }

@@ -71,6 +71,9 @@ class Field(Base):
     tasks: Mapped[List["FieldTask"]] = relationship(
         "FieldTask", back_populates="field", cascade="all, delete-orphan"
     )
+    watershed_snapshot: Mapped[Optional["WatershedSnapshot"]] = relationship(
+        "WatershedSnapshot", back_populates="field", uselist=False, cascade="all, delete-orphan"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -106,6 +109,13 @@ class SensorReading(Base):
     moisture: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     temperature: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     humidity: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    # NPK 7-in-1 RS485 sensor fields
+    soil_temperature: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    ph: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    ec_dsm: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    nitrogen: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    phosphorus: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    potassium: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     # v3.0 — new sensor fields
     turbidity_ntu: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     flow_rate_lpm: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
@@ -193,6 +203,34 @@ class FieldTask(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
 
     field: Mapped["Field"] = relationship("Field", back_populates="tasks")
+
+
+# ---------------------------------------------------------------------------
+# Watershed snapshot & detected water-structure GeoJSON (persisted per field)
+# ---------------------------------------------------------------------------
+class WatershedSnapshot(Base):
+    __tablename__ = "watershed_snapshots"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    field_id: Mapped[int] = mapped_column(
+        ForeignKey("fields.id", ondelete="CASCADE"), unique=True, index=True, nullable=False
+    )
+    micro_watershed_id: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    lat: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    lon: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    fortnightly_runoff_mm: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    annual_rainfall_mm: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    drought_incidence_index: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    drought_risk: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    land_use_pct: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    census_waterbodies_within_5km: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    source: Mapped[str] = mapped_column(String(60), default="calibrated_watershed_fallback", nullable=False)
+    # GeoJSON FeatureCollection of detected dug wells & farm ponds
+    water_features_geojson: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    water_features_source: Mapped[Optional[str]] = mapped_column(String(60), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+
+    field: Mapped["Field"] = relationship("Field", back_populates="watershed_snapshot")
 
 
 # Composite index used heavily for "latest reading for field" queries

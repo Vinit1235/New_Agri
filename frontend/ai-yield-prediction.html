@@ -1156,7 +1156,8 @@
                 if (data && data.predicted_yield_t_ha != null) {
                     const badge = document.getElementById('mlYieldBanner');
                     if (badge) {
-                        badge.textContent = `ML Predicted Yield (${data.crop_type}): ${data.predicted_yield_t_ha} t/ha (95% CI: ${data.confidence_interval_t_ha[0]}–${data.confidence_interval_t_ha[1]} t/ha)`;
+                        const npkTxt = data.npk_fertility ? ` · NPK Index ${data.npk_fertility.yield_index}` : '';
+                        badge.textContent = `ML Predicted Yield (${data.crop_type}): ${data.predicted_yield_t_ha} t/ha (95% CI: ${data.confidence_interval_t_ha[0]}–${data.confidence_interval_t_ha[1]} t/ha)${npkTxt}`;
                     }
                 }
             } catch (e) {}
