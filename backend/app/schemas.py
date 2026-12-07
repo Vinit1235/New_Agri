@@ -262,6 +262,73 @@ class TaskOut(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Recurring Irrigation Schedules, Vision History & Agent Memory
+# ---------------------------------------------------------------------------
+class ScheduleCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    time_hhmm: str = Field(default="06:30", pattern=r"^\d{2}:\d{2}$")
+    duration_sec: int = Field(default=120, ge=15, le=600)
+    days_of_week: List[str] = Field(default_factory=lambda: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"])
+    enabled: bool = True
+    weather_guard: bool = True
+
+
+class ScheduleUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    time_hhmm: Optional[str] = Field(default=None, pattern=r"^\d{2}:\d{2}$")
+    duration_sec: Optional[int] = Field(default=None, ge=15, le=600)
+    days_of_week: Optional[List[str]] = None
+    enabled: Optional[bool] = None
+    weather_guard: Optional[bool] = None
+
+
+class ScheduleOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    field_id: int
+    name: str
+    time_hhmm: str
+    duration_sec: int
+    days_of_week: List[str]
+    enabled: bool
+    weather_guard: bool
+    created_by: str
+    last_triggered_at: Optional[datetime] = None
+    created_at: datetime
+
+
+class DiagnosisHistoryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    field_id: int
+    crop_name: str
+    disease: str
+    confidence: float
+    severity: str
+    symptoms: Optional[str] = None
+    treatment: Optional[str] = None
+    source: str
+    created_at: datetime
+
+
+class AgentMemoryCreate(BaseModel):
+    category: str = Field(default="observation", max_length=40)
+    fact_text: str = Field(min_length=2, max_length=500)
+
+
+class AgentMemoryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    field_id: int
+    category: str
+    fact_text: str
+    created_at: datetime
+
+
+# ---------------------------------------------------------------------------
 # Generic
 # ---------------------------------------------------------------------------
 class OkResponse(BaseModel):

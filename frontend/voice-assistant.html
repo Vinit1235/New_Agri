@@ -320,10 +320,26 @@
                 grid-template-columns: 1fr;
             }
         }
+        .text-agent-bar{display:flex;gap:10px;margin:0 0 14px}
+        .text-agent-bar input{flex:1;padding:12px 14px;border:2px solid #e8ecf0;border-radius:12px;font-size:14px;font-family:inherit}
+        .text-agent-bar input:focus{outline:none;border-color:#2E7D32}
+        .text-agent-bar button{padding:12px 18px;background:#2E7D32;color:#fff;border:none;border-radius:12px;font-weight:700;cursor:pointer}
+        .quick-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px;justify-content:center}
+        .chip-btn{background:#E8F5E9;color:#1B5E20;border:1px solid #C8E6C9;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer}
+        .chip-btn:hover{background:#C8E6C9}
     </style>
 </head>
 <body>
     <div class="container">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px;">
+            <a href="app.html" style="background:#ffffff;color:#059669;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:700;text-decoration:none;">🌱 Farmer App</a>
+            <a href="dashboard.html" style="background:rgba(255,255,255,0.18);color:#fff;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:600;text-decoration:none;">📊 Dashboard</a>
+            <a href="smart-watering.html" style="background:rgba(255,255,255,0.18);color:#fff;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:600;text-decoration:none;">💧 Watering</a>
+            <a href="crop-health.html" style="background:rgba(255,255,255,0.18);color:#fff;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:600;text-decoration:none;">🌿 Crop Health</a>
+            <a href="esp32-monitor.html" style="background:rgba(255,255,255,0.18);color:#fff;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:600;text-decoration:none;">🔌 ESP32</a>
+            <a href="fields-devices.html" style="background:rgba(255,255,255,0.18);color:#fff;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:600;text-decoration:none;">📡 Devices</a>
+            <a href="index.html" style="background:rgba(255,255,255,0.18);color:#fff;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:600;text-decoration:none;">🏠 Home</a>
+        </div>
         <div class="header">
             <h1>🎤 Voice Assistant</h1>
             <p class="subtitle">Ask me anything about your farm in Hindi, Marathi, Tamil, or English</p>
@@ -339,7 +355,19 @@
             <i class="fas fa-microphone"></i>
         </button>
 
-        <div class="status" id="status">Click the microphone to start</div>
+        <div class="status" id="status">Click the microphone or type a command below</div>
+
+        <form class="text-agent-bar" id="textAgentForm">
+            <input type="text" id="textCommandInput" placeholder="Type command: 'Turn pump ON', 'Switch crop to Wheat', 'Set min moisture 30'..." />
+            <button type="submit" id="sendTextBtn"><i class="fas fa-paper-plane"></i> Send</button>
+        </form>
+        <div class="quick-chips">
+            <button type="button" class="chip-btn" onclick="runQuickCmd('Fetch sensor status and fertilizer recommendation')">📊 Status &amp; ML</button>
+            <button type="button" class="chip-btn" onclick="runQuickCmd('Turn pump ON')">💧 Pump ON</button>
+            <button type="button" class="chip-btn" onclick="runQuickCmd('Turn pump OFF')">🛑 Pump OFF</button>
+            <button type="button" class="chip-btn" onclick="runQuickCmd('Switch crop to wheat')">🌾 Crop: Wheat</button>
+            <button type="button" class="chip-btn" onclick="runQuickCmd('Set min moisture to 30 and target moisture to 65')">⚙️ Min 30% / Target 65%</button>
+        </div>
 
         <div class="transcript-section">
             <div class="section-label">
@@ -411,6 +439,23 @@
         const contextGrid = document.getElementById('contextGrid');
         const languageSelect = document.getElementById('languageSelect');
         const errorMessage = document.getElementById('errorMessage');
+        const textAgentForm = document.getElementById('textAgentForm');
+        const textCommandInput = document.getElementById('textCommandInput');
+
+        function runQuickCmd(cmd) {
+            if (isProcessing) return;
+            transcriptBox.textContent = cmd;
+            transcriptBox.classList.remove('empty');
+            processQuery(cmd);
+        }
+
+        textAgentForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const q = textCommandInput.value.trim();
+            if (!q || isProcessing) return;
+            textCommandInput.value = '';
+            runQuickCmd(q);
+        });
 
         // Check browser support
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -552,15 +597,14 @@
                 // Get auth token if available
                 const token = localStorage.getItem('krishi_token');
                 
-                // Build request body
+                // Build request body (do not send hardcoded demo numbers when backend DB has live data)
                 const requestBody = {
                     text: text,
-                    field_id: parseInt(localStorage.getItem('current_field_id') || (typeof currentFieldId === 'function' ? currentFieldId() : 1)) || null,
+                    field_id: parseInt(localStorage.getItem('current_field_id') || (typeof currentFieldId === 'function' ? currentFieldId() : 1)) || 1,
                     language: languageSelect.value,
-                    // Use real latest telemetry if available
-                    moisture: latestMoisture || 28.5,
-                    temperature: latestTemp || 28.0,
-                    humidity: latestHumidity || 60.0,
+                    moisture: latestMoisture,
+                    temperature: latestTemp,
+                    humidity: latestHumidity,
                     last_action: lastAction || null
                 };
 
@@ -610,10 +654,15 @@
 
             contextGrid.innerHTML = `
                 ${context.field_name ? `<div class="context-item"><strong>Field:</strong> ${context.field_name}</div>` : ''}
+                ${context.active_crop ? `<div class="context-item"><strong>Crop:</strong> ${context.active_crop}</div>` : ''}
                 ${context.moisture !== undefined ? `<div class="context-item"><strong>Moisture:</strong> ${context.moisture}%</div>` : ''}
-                ${context.ph !== undefined ? `<div class="context-item"><strong>pH:</strong> ${context.ph}</div>` : ''}
-                ${context.ec !== undefined ? `<div class="context-item"><strong>EC:</strong> ${context.ec} dS/m</div>` : ''}
+                ${context.ph !== undefined && context.ph !== null ? `<div class="context-item"><strong>pH:</strong> ${context.ph}</div>` : ''}
+                ${context.ec_dsm !== undefined && context.ec_dsm !== null ? `<div class="context-item"><strong>EC:</strong> ${context.ec_dsm} dS/m</div>` : ''}
+                ${context.nitrogen !== undefined && context.nitrogen !== null ? `<div class="context-item"><strong>NPK:</strong> ${context.nitrogen}/${context.phosphorus}/${context.potassium} mg/kg</div>` : ''}
+                ${context.ml_fertilizer ? `<div class="context-item"><strong>ML Fertilizer:</strong> ${context.ml_fertilizer}</div>` : ''}
                 ${context.temperature !== undefined ? `<div class="context-item"><strong>Temp:</strong> ${context.temperature}°C</div>` : ''}
+                ${context.min_moisture_pct !== undefined ? `<div class="context-item"><strong>Rules:</strong> ${context.min_moisture_pct}% → ${context.target_moisture_pct}%</div>` : ''}
+                ${Array.isArray(context.actions_taken) && context.actions_taken.length ? `<div class="context-item" style="grid-column:1/-1;color:#1B5E20"><strong>Wi-Fi Actions:</strong> ${context.actions_taken.join(', ')}</div>` : ''}
                 ${context.timestamp ? `<div class="context-item"><strong>Updated:</strong> ${context.timestamp}</div>` : ''}
                 ${context.source ? `<div class="context-item"><strong>Source:</strong> ${context.source}</div>` : ''}
             `;

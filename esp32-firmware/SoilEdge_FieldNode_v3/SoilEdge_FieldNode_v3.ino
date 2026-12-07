@@ -68,9 +68,9 @@ const bool  SEND_TO_BACKEND = true;
 #define MODBUS_SLAVE_ID 0x01
 #define MODBUS_TIMEOUT_MS 350
 
-// Active-Low Hardware Relays (GPIO 23 for Pump, GPIO 22 for Solenoid Valve)
+// Single Active-Low Hardware Relay (GPIO 23 ONLY for Pump; no external GPIO 22 relay)
 #define PIN_PUMP_RELAY       23   // Main Pump Relay (GPIO 23)
-#define PIN_FERTILIZER_VALVE 22   // Solenoid Fertilizer Valve (GPIO 22)
+#define PIN_FERTILIZER_VALVE -1   // Disabled (-1 = single relay mode on GPIO 23; software flag only)
 #define RELAY_PIN            23   // Alias for backwards compatibility
 #define ONBOARD_LED_PIN       2   // Onboard Blue LED (GPIO 2) mirrors Pump state
 #define WEBSERVER_PORT       80   // Standard HTTP Port 80 for direct browser access without typing :8000
@@ -93,13 +93,12 @@ const int WET_VALUE = 1400;  // ADC raw fully submerged
 const float FLOW_K_FACTOR = 7.5f;
 
 // ---------------------------------------------------------------------------
-// Turbidity Calibration
-// Divider ratio: 10k / (5.6k + 10k) = 0.641  -> attenuates 5V to <3.3V
-// Typical sensor output: ~4.2V @ clear (0 NTU),  ~2.5V @ muddy (~3000 NTU)
+// Turbidity Calibration (Direct 3.3V, No Resistor Divider)
+// Typical direct 3.3V sensor output: ~2.80V @ clear (0 NTU), ~1.60V @ muddy (3000 NTU)
 // ---------------------------------------------------------------------------
-const float DIVIDER_RATIO = 10000.0f / (5600.0f + 10000.0f);  // 0.6410
-const float TURB_V_CLEAR  = 4.20f;
-const float TURB_V_MUDDY  = 2.50f;
+const float DIVIDER_RATIO = 1.0f;
+const float TURB_V_CLEAR  = 2.80f;
+const float TURB_V_MUDDY  = 1.60f;
 const float TURB_NTU_MAX  = 3000.0f;
 
 // ---------------------------------------------------------------------------
@@ -385,11 +384,15 @@ unsigned long fertStartTime = 0;
 void setFertilizerValve(bool enable) {
   isFertilizerOn = enable;
   if (enable) fertStartTime = millis();
-  if (RELAY_ACTIVE_LOW)
-    digitalWrite(PIN_FERTILIZER_VALVE, enable ? LOW : HIGH);
-  else
-    digitalWrite(PIN_FERTILIZER_VALVE, enable ? HIGH : LOW);
-  Serial.printf("[Actuator] Fertilizer Valve (GPIO %d): %s\n", PIN_FERTILIZER_VALVE, enable ? "OPEN" : "CLOSED");
+  if (PIN_FERTILIZER_VALVE >= 0) {
+    if (RELAY_ACTIVE_LOW)
+      digitalWrite(PIN_FERTILIZER_VALVE, enable ? LOW : HIGH);
+    else
+      digitalWrite(PIN_FERTILIZER_VALVE, enable ? HIGH : LOW);
+    Serial.printf("[Actuator] Fertilizer Valve (GPIO %d): %s\n", PIN_FERTILIZER_VALVE, enable ? "OPEN" : "CLOSED");
+  } else {
+    Serial.printf("[Fertilizer Advisory] %s (Single-relay GPIO 23 mode)\n", enable ? "ACTIVE" : "OFF");
+  }
 }
 
 // ===========================================================================
@@ -920,8 +923,10 @@ void setup() {
   // --- Boot Safe-State (Prevents Relay Clicks at Boot) ---
   digitalWrite(PIN_PUMP_RELAY,       RELAY_ACTIVE_LOW ? HIGH : LOW);
   pinMode(PIN_PUMP_RELAY,            OUTPUT);
-  digitalWrite(PIN_FERTILIZER_VALVE, RELAY_ACTIVE_LOW ? HIGH : LOW);
-  pinMode(PIN_FERTILIZER_VALVE,      OUTPUT);
+  if (PIN_FERTILIZER_VALVE >= 0) {
+    digitalWrite(PIN_FERTILIZER_VALVE, RELAY_ACTIVE_LOW ? HIGH : LOW);
+    pinMode(PIN_FERTILIZER_VALVE,      OUTPUT);
+  }
   digitalWrite(ONBOARD_LED_PIN,      LOW);
   pinMode(ONBOARD_LED_PIN,           OUTPUT);
 

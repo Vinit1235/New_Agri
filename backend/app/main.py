@@ -30,6 +30,9 @@ from .routers import disease as disease_router
 from .routers import alerts as alerts_router
 from .routers import yield_pred as yield_pred_router
 from .routers import watershed as watershed_router
+from .routers import intelligence as intelligence_router
+from .routers import schedules as schedules_router
+from .routers import settings as settings_router
 
 settings = get_settings()
 
@@ -79,6 +82,9 @@ app.include_router(disease_router.router)
 app.include_router(alerts_router.router)
 app.include_router(yield_pred_router.router)
 app.include_router(watershed_router.router)
+app.include_router(intelligence_router.router)
+app.include_router(schedules_router.router)
+app.include_router(settings_router.router)
 
 
 # ---------------------------------------------------------------------------
@@ -115,13 +121,21 @@ def on_startup():
         start_scheduler(interval_days=5)
     except Exception:  # noqa: BLE001
         logger.exception("Could not start satellite scheduler (non-fatal).")
+    try:
+        from .jobs.schedule_job import start_schedule_runner
+
+        start_schedule_runner()
+    except Exception:  # noqa: BLE001
+        logger.exception("Could not start irrigation schedule runner (non-fatal).")
 
 
 @app.on_event("shutdown")
 def on_shutdown():
     from .jobs.satellite_job import stop_scheduler
+    from .jobs.schedule_job import stop_schedule_runner
 
     stop_scheduler()
+    stop_schedule_runner()
 
 
 @app.get("/", include_in_schema=False)

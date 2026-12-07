@@ -501,6 +501,7 @@
                 <li><a href="#analysis">Analysis</a></li>
                 <li><a href="#predictions">Predictions</a></li>
                 <li><a href="#faq">FAQ</a></li>
+                <li><a href="app.html" class="btn-nav" style="background:#059669;color:#fff;">🌱 Farmer App</a></li>
                 <li><a href="dashboard.html" class="btn-nav">Dashboard</a></li>
             </ul>
             <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle navigation">
@@ -530,6 +531,23 @@
                 <div class="hero-image-wrapper">
                     <img src="https://images.unsplash.com/photo-1584795962384-dce385272216?w=800&h=600&fit=crop&crop=center" alt="Smart Watering System" onerror="this.parentElement.innerHTML='<div style=background:#E8F5E9;height:100%;display:flex;align-items:center;justify-content:center;font-size:80px;color:#2E7D32;>💧</div>'">
                 </div>
+            </div>
+        </div>
+
+        <!-- WEATHER-AWARE SMART IRRIGATION CONFIRMATION CARD -->
+        <div id="weatherIrrigationCard" style="background:#f8fafc;border:2px solid #cbd5e1;border-radius:16px;padding:18px 22px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+            <div>
+                <div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#0284c7;letter-spacing:0.5px;">Weather-Aware Irrigation Engine</div>
+                <div id="wiHeadline" style="font-size:16px;font-weight:800;color:#0f172a;margin:3px 0;">Evaluating soil moisture &amp; 72h rainfall forecast...</div>
+                <div id="wiReason" style="font-size:13px;color:#475569;">Checking Open-Meteo precipitation + ESP32 soil moisture...</div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+                <button type="button" id="btnConfirmIrrigation" onclick="confirmWeatherIrrigation(true)" style="background:#16a34a;color:#fff;border:none;padding:10px 16px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;">
+                    <i class="fas fa-check-circle"></i> Confirm &amp; Run Pump (GPIO 23)
+                </button>
+                <button type="button" id="btnDeferIrrigation" onclick="confirmWeatherIrrigation(false)" style="background:#e2e8f0;color:#334155;border:none;padding:10px 14px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;">
+                    Skip / Defer
+                </button>
             </div>
         </div>
     </section>
@@ -565,6 +583,14 @@
                         <option value="Maize">🌽 Maize / Corn (45-60%)</option>
                         <option value="Potato">🥔 Potato (55-70%)</option>
                         <option value="Chilli">🌶️ Chilli (45-60%)</option>
+                        <option value="Onion">🧅 Onion (45-60%)</option>
+                        <option value="Chickpea">🫘 Chickpea / Chana (35-45%)</option>
+                        <option value="Mustard">🌼 Mustard (35-45%)</option>
+                        <option value="Groundnut">🥜 Groundnut (40-50%)</option>
+                        <option value="Soybean">🌱 Soybean (45-55%)</option>
+                        <option value="Banana">🍌 Banana (55-70%)</option>
+                        <option value="Mango">🥭 Mango (40-50%)</option>
+                        <option value="Grapes">🍇 Grapes (45-55%)</option>
                     </select>
                 </div>
             </div>
@@ -583,6 +609,23 @@
                         <i class="fas fa-stop"></i> Emergency Stop
                     </button>
                 </div>
+            </div>
+        </div>
+
+        <!-- WEATHER-AWARE SMART IRRIGATION CONFIRMATION CARD -->
+        <div id="weatherIrrigationCard" style="background:#f8fafc;border:2px solid #cbd5e1;border-radius:16px;padding:18px 22px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+            <div>
+                <div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#0284c7;letter-spacing:0.5px;">Weather-Aware Irrigation Engine</div>
+                <div id="wiHeadline" style="font-size:16px;font-weight:800;color:#0f172a;margin:3px 0;">Evaluating soil moisture &amp; 72h rainfall forecast...</div>
+                <div id="wiReason" style="font-size:13px;color:#475569;">Checking Open-Meteo precipitation + ESP32 soil moisture...</div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+                <button type="button" id="btnConfirmIrrigation" onclick="confirmWeatherIrrigation(true)" style="background:#16a34a;color:#fff;border:none;padding:10px 16px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;">
+                    <i class="fas fa-check-circle"></i> Confirm &amp; Run Pump (GPIO 23)
+                </button>
+                <button type="button" id="btnDeferIrrigation" onclick="confirmWeatherIrrigation(false)" style="background:#e2e8f0;color:#334155;border:none;padding:10px 14px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;">
+                    Skip / Defer
+                </button>
             </div>
         </div>
 
@@ -766,6 +809,23 @@
                 </div>
             </div>
         </div>
+
+        <!-- WEATHER-AWARE SMART IRRIGATION CONFIRMATION CARD -->
+        <div id="weatherIrrigationCard" style="background:#f8fafc;border:2px solid #cbd5e1;border-radius:16px;padding:18px 22px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+            <div>
+                <div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#0284c7;letter-spacing:0.5px;">Weather-Aware Irrigation Engine</div>
+                <div id="wiHeadline" style="font-size:16px;font-weight:800;color:#0f172a;margin:3px 0;">Evaluating soil moisture &amp; 72h rainfall forecast...</div>
+                <div id="wiReason" style="font-size:13px;color:#475569;">Checking Open-Meteo precipitation + ESP32 soil moisture...</div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+                <button type="button" id="btnConfirmIrrigation" onclick="confirmWeatherIrrigation(true)" style="background:#16a34a;color:#fff;border:none;padding:10px 16px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;">
+                    <i class="fas fa-check-circle"></i> Confirm &amp; Run Pump (GPIO 23)
+                </button>
+                <button type="button" id="btnDeferIrrigation" onclick="confirmWeatherIrrigation(false)" style="background:#e2e8f0;color:#334155;border:none;padding:10px 14px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;">
+                    Skip / Defer
+                </button>
+            </div>
+        </div>
     </section>
 
     <!-- ============================================
@@ -916,6 +976,23 @@
                 </div>
             </div>
         </div>
+
+        <!-- WEATHER-AWARE SMART IRRIGATION CONFIRMATION CARD -->
+        <div id="weatherIrrigationCard" style="background:#f8fafc;border:2px solid #cbd5e1;border-radius:16px;padding:18px 22px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+            <div>
+                <div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#0284c7;letter-spacing:0.5px;">Weather-Aware Irrigation Engine</div>
+                <div id="wiHeadline" style="font-size:16px;font-weight:800;color:#0f172a;margin:3px 0;">Evaluating soil moisture &amp; 72h rainfall forecast...</div>
+                <div id="wiReason" style="font-size:13px;color:#475569;">Checking Open-Meteo precipitation + ESP32 soil moisture...</div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+                <button type="button" id="btnConfirmIrrigation" onclick="confirmWeatherIrrigation(true)" style="background:#16a34a;color:#fff;border:none;padding:10px 16px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;">
+                    <i class="fas fa-check-circle"></i> Confirm &amp; Run Pump (GPIO 23)
+                </button>
+                <button type="button" id="btnDeferIrrigation" onclick="confirmWeatherIrrigation(false)" style="background:#e2e8f0;color:#334155;border:none;padding:10px 14px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;">
+                    Skip / Defer
+                </button>
+            </div>
+        </div>
     </section>
 
     <!-- ============================================
@@ -953,6 +1030,23 @@
             <div style="margin-top:24px;background:#E8F5E9;border-radius:12px;padding:16px 20px;border-left:4px solid #2E7D32;">
                 <strong>🧠 AI Insight:</strong>
                 <span id="aiInsight" style="color:#444;font-size:14px;">Analyzing sensor data to provide the best irrigation recommendations...</span>
+            </div>
+        </div>
+
+        <!-- WEATHER-AWARE SMART IRRIGATION CONFIRMATION CARD -->
+        <div id="weatherIrrigationCard" style="background:#f8fafc;border:2px solid #cbd5e1;border-radius:16px;padding:18px 22px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+            <div>
+                <div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#0284c7;letter-spacing:0.5px;">Weather-Aware Irrigation Engine</div>
+                <div id="wiHeadline" style="font-size:16px;font-weight:800;color:#0f172a;margin:3px 0;">Evaluating soil moisture &amp; 72h rainfall forecast...</div>
+                <div id="wiReason" style="font-size:13px;color:#475569;">Checking Open-Meteo precipitation + ESP32 soil moisture...</div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+                <button type="button" id="btnConfirmIrrigation" onclick="confirmWeatherIrrigation(true)" style="background:#16a34a;color:#fff;border:none;padding:10px 16px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;">
+                    <i class="fas fa-check-circle"></i> Confirm &amp; Run Pump (GPIO 23)
+                </button>
+                <button type="button" id="btnDeferIrrigation" onclick="confirmWeatherIrrigation(false)" style="background:#e2e8f0;color:#334155;border:none;padding:10px 14px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;">
+                    Skip / Defer
+                </button>
             </div>
         </div>
     </section>
@@ -1003,6 +1097,23 @@
                 </div>
             </div>
         </div>
+
+        <!-- WEATHER-AWARE SMART IRRIGATION CONFIRMATION CARD -->
+        <div id="weatherIrrigationCard" style="background:#f8fafc;border:2px solid #cbd5e1;border-radius:16px;padding:18px 22px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+            <div>
+                <div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#0284c7;letter-spacing:0.5px;">Weather-Aware Irrigation Engine</div>
+                <div id="wiHeadline" style="font-size:16px;font-weight:800;color:#0f172a;margin:3px 0;">Evaluating soil moisture &amp; 72h rainfall forecast...</div>
+                <div id="wiReason" style="font-size:13px;color:#475569;">Checking Open-Meteo precipitation + ESP32 soil moisture...</div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+                <button type="button" id="btnConfirmIrrigation" onclick="confirmWeatherIrrigation(true)" style="background:#16a34a;color:#fff;border:none;padding:10px 16px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;">
+                    <i class="fas fa-check-circle"></i> Confirm &amp; Run Pump (GPIO 23)
+                </button>
+                <button type="button" id="btnDeferIrrigation" onclick="confirmWeatherIrrigation(false)" style="background:#e2e8f0;color:#334155;border:none;padding:10px 14px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;">
+                    Skip / Defer
+                </button>
+            </div>
+        </div>
     </section>
 
     <!-- ===== CTA ===== -->
@@ -1013,6 +1124,23 @@
             <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;">
                 <a href="signup.html" class="btn btn-primary"><i class="fas fa-rocket"></i> Start Free Trial</a>
                 <a href="dashboard.html#faq" class="btn" style="background:rgba(255,255,255,0.12);color:white;border:2px solid rgba(255,255,255,0.2);">Contact Sales</a>
+            </div>
+        </div>
+
+        <!-- WEATHER-AWARE SMART IRRIGATION CONFIRMATION CARD -->
+        <div id="weatherIrrigationCard" style="background:#f8fafc;border:2px solid #cbd5e1;border-radius:16px;padding:18px 22px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+            <div>
+                <div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#0284c7;letter-spacing:0.5px;">Weather-Aware Irrigation Engine</div>
+                <div id="wiHeadline" style="font-size:16px;font-weight:800;color:#0f172a;margin:3px 0;">Evaluating soil moisture &amp; 72h rainfall forecast...</div>
+                <div id="wiReason" style="font-size:13px;color:#475569;">Checking Open-Meteo precipitation + ESP32 soil moisture...</div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+                <button type="button" id="btnConfirmIrrigation" onclick="confirmWeatherIrrigation(true)" style="background:#16a34a;color:#fff;border:none;padding:10px 16px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;">
+                    <i class="fas fa-check-circle"></i> Confirm &amp; Run Pump (GPIO 23)
+                </button>
+                <button type="button" id="btnDeferIrrigation" onclick="confirmWeatherIrrigation(false)" style="background:#e2e8f0;color:#334155;border:none;padding:10px 14px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;">
+                    Skip / Defer
+                </button>
             </div>
         </div>
     </section>
@@ -1051,6 +1179,23 @@
                     <a href="#" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
                     <a href="#" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
                 </div>
+            </div>
+        </div>
+
+        <!-- WEATHER-AWARE SMART IRRIGATION CONFIRMATION CARD -->
+        <div id="weatherIrrigationCard" style="background:#f8fafc;border:2px solid #cbd5e1;border-radius:16px;padding:18px 22px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+            <div>
+                <div style="font-size:12px;font-weight:800;text-transform:uppercase;color:#0284c7;letter-spacing:0.5px;">Weather-Aware Irrigation Engine</div>
+                <div id="wiHeadline" style="font-size:16px;font-weight:800;color:#0f172a;margin:3px 0;">Evaluating soil moisture &amp; 72h rainfall forecast...</div>
+                <div id="wiReason" style="font-size:13px;color:#475569;">Checking Open-Meteo precipitation + ESP32 soil moisture...</div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;">
+                <button type="button" id="btnConfirmIrrigation" onclick="confirmWeatherIrrigation(true)" style="background:#16a34a;color:#fff;border:none;padding:10px 16px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;">
+                    <i class="fas fa-check-circle"></i> Confirm &amp; Run Pump (GPIO 23)
+                </button>
+                <button type="button" id="btnDeferIrrigation" onclick="confirmWeatherIrrigation(false)" style="background:#e2e8f0;color:#334155;border:none;padding:10px 14px;border-radius:10px;font-weight:700;font-size:13px;cursor:pointer;">
+                    Skip / Defer
+                </button>
             </div>
         </div>
     </footer>
@@ -1635,8 +1780,16 @@
             'Cotton': { min: 20, max: 45, optimalMin: 35, optimalMax: 45, waterPerDeficitL: 1800, maxRunSec: 180, icon: '🌿', desc: 'Deep taproot cash crop; sensitive to moisture deficit during boll formation and flowering.' },
             'Sugarcane': { min: 35, max: 70, optimalMin: 60, optimalMax: 70, waterPerDeficitL: 3800, maxRunSec: 300, icon: '🎋', desc: 'High biomass water-intensive perennial; requires heavy watering during formative growth.' },
             'Maize': { min: 25, max: 60, optimalMin: 45, optimalMax: 60, waterPerDeficitL: 2400, maxRunSec: 200, icon: '🌽', desc: 'Moderate grain feeder; severe yield penalty if drought occurs during silking/tasseling.' },
-            'Potato': { min: 30, max: 70, optimalMin: 55, optimalMax: 70, waterPerDeficitL: 2100, maxRunSec: 180, icon: '🥔', desc: 'Shallow tuber crop needing steady moisture; fluctuations cause tuber cracking and hollow heart.' },
-            'Chilli': { min: 25, max: 65, optimalMin: 45, optimalMax: 60, waterPerDeficitL: 1900, maxRunSec: 180, icon: '🌶️', desc: 'Sensitive to both drought and standing water; requires well-drained aerated soil moisture.' }
+            'Potato': { min: 30, max: 65, optimalMin: 55, optimalMax: 65, waterPerDeficitL: 2100, maxRunSec: 180, icon: '🥔', desc: 'Shallow tuber crop needing steady moisture; fluctuations cause tuber cracking and hollow heart.' },
+            'Chilli': { min: 25, max: 60, optimalMin: 45, optimalMax: 60, waterPerDeficitL: 1900, maxRunSec: 180, icon: '🌶️', desc: 'Sensitive to both drought and standing water; requires well-drained aerated soil moisture.' },
+            'Onion': { min: 28, max: 60, optimalMin: 45, optimalMax: 60, waterPerDeficitL: 1850, maxRunSec: 180, icon: '🧅', desc: 'Shallow fibrous roots need light frequent irrigation up to bulb maturity.' },
+            'Chickpea': { min: 20, max: 45, optimalMin: 35, optimalMax: 45, waterPerDeficitL: 1400, maxRunSec: 150, icon: '🫘', desc: 'Rabi pulse sensitive to excess water; pre-flowering and pod development are critical.' },
+            'Mustard': { min: 20, max: 45, optimalMin: 35, optimalMax: 45, waterPerDeficitL: 1500, maxRunSec: 180, icon: '🌼', desc: 'Rabi oilseed needing critical watering at rosette and siliqua formation stages.' },
+            'Groundnut': { min: 22, max: 50, optimalMin: 40, optimalMax: 50, waterPerDeficitL: 1700, maxRunSec: 180, icon: '🥜', desc: 'Flowering, pegging, and pod-filling require moisture without stagnation.' },
+            'Soybean': { min: 25, max: 55, optimalMin: 45, optimalMax: 55, waterPerDeficitL: 1850, maxRunSec: 180, icon: '🌱', desc: 'Kharif legume sensitive to dry spells during flowering and pod filling.' },
+            'Banana': { min: 35, max: 70, optimalMin: 55, optimalMax: 70, waterPerDeficitL: 3400, maxRunSec: 240, icon: '🍌', desc: 'High water demand tropical fruit; drip/frequent watering boosts bunch weight.' },
+            'Mango': { min: 22, max: 50, optimalMin: 40, optimalMax: 50, waterPerDeficitL: 2200, maxRunSec: 240, icon: '🥭', desc: 'Orchard crop needing irrigation during fruit set and fruit development.' },
+            'Grapes': { min: 25, max: 55, optimalMin: 45, optimalMax: 55, waterPerDeficitL: 2000, maxRunSec: 180, icon: '🍇', desc: 'Requires controlled drip moisture through berry growth and veraison.' }
         };
 
         let currentActiveCrop = localStorage.getItem('selected_crop') || 'Tomato';
@@ -1674,19 +1827,23 @@
             localStorage.setItem('selected_crop', newCrop);
             syncCropUI();
             runDigitalTwin();
-            showToast(`🌱 Switched AI Crop to ${newCrop}. Modified ESP32 thresholds over Wi-Fi.`);
+            showToast(`🌱 Switched AI Crop to ${newCrop}. Pushing updated thresholds to ESP32 over Wi-Fi...`);
 
-            // Dispatch crop change over Wi-Fi to ESP32 directly if IP is known
-            const espIp = localStorage.getItem('esp32_ip') || '192.168.1.100';
-            fetch(`http://${espIp}/setcrop?crop=${encodeURIComponent(newCrop)}`, { mode: 'no-cors' })
-                .then(() => console.log('Crop dispatched directly to ESP32 over Wi-Fi:', espIp))
-                .catch(e => console.log('ESP32 direct Wi-Fi dispatch notice:', e));
-
-            // Sync with backend API (works with or without token)
+            // Push crop & thresholds via backend Wi-Fi control queue (reliable across any LAN IP)
             const token = localStorage.getItem('krishi_token');
             const headers = token
                 ? { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }
                 : { 'Content-Type': 'application/json' };
+            fetch(`${API_BASE}/api/esp/control`, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({
+                    field_id: activeFieldId || 1,
+                    device_id: 'esp32-01',
+                    crop_type: newCrop
+                })
+            }).catch(e => console.log('ESP Wi-Fi control:', e));
+
             fetch(`${API_BASE}/api/fields`, { headers })
                 .then(r => r.ok ? r.json() : [])
                 .then(fields => {
@@ -1752,16 +1909,14 @@
                 showToast(`🛑 ESP32 Pump OFF (Relay GPIO 23 HIGH)`);
             }
 
-            // Send actual actuation command to backend
-            const token = localStorage.getItem('krishi_token');
-            fetch(`${API_BASE}/api/esp/telemetry`, {
+            // Send actual actuation command to backend Wi-Fi queue for ESP32 GPIO 23 relay
+            fetch(`${API_BASE}/api/esp/control`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-ESP-TOKEN': 'esp32-secret-auth-token-123' },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    device_id: 'ESP32-SOIL-01',
-                    pump_active: start,
-                    command: start ? 'pump_on' : 'pump_off',
-                    duration_sec: rule.maxRunSec
+                    field_id: activeFieldId || 1,
+                    device_id: 'esp32-01',
+                    pump: start
                 })
             }).catch(e => console.warn('Local dispatch:', e));
         }
@@ -1771,7 +1926,8 @@
             try {
                 const token = (typeof getToken === 'function') ? getToken() : localStorage.getItem('krishi_token');
                 const headers = token ? { 'Authorization': `Bearer ${token}` } : { 'Content-Type': 'application/json' };
-                const res = await fetch(`${API_BASE}/api/fields/1/readings/latest`, { headers });
+                const fid = activeFieldId || 1;
+                const res = await fetch(`${API_BASE}/api/fields/${fid}/readings/latest`, { headers });
                 if (res.ok) {
                     const data = await res.json();
                     if (data && typeof data.moisture === 'number') {
@@ -1784,10 +1940,48 @@
             return null;
         }
 
+        let recommendedIrrigationSec = 120;
+        async function loadWeatherIrrigationDecision() {
+            const fid = activeFieldId || 1;
+            try {
+                const res = await fetch(`${API_BASE}/api/fields/${fid}/irrigation-decision`);
+                if (!res.ok) return;
+                const d = await res.json();
+                recommendedIrrigationSec = d.recommended_duration_sec || 120;
+                const hl = document.getElementById('wiHeadline');
+                const rs = document.getElementById('wiReason');
+                if (hl) {
+                    hl.textContent = `${d.decision_code} · 72h Rain: ${d.inputs?.rain_72h_mm ?? 0} mm · Recommended: ${recommendedIrrigationSec}s`;
+                }
+                if (rs) rs.textContent = d.reason || '';
+            } catch (e) {}
+        }
+
+        async function confirmWeatherIrrigation(confirm) {
+            const fid = activeFieldId || 1;
+            try {
+                const res = await fetch(`${API_BASE}/api/fields/${fid}/irrigation-confirm`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ confirm, duration_sec: recommendedIrrigationSec })
+                });
+                const out = await res.json();
+                if (out.confirmed) {
+                    showToast(`✅ Confirmed: ESP32 GPIO 23 pump queued for ${out.duration_sec}s over Wi-Fi.`);
+                } else {
+                    showToast(`⏭️ Irrigation deferred and logged to field history.`);
+                }
+                loadWeatherIrrigationDecision();
+            } catch (e) {
+                showToast('⚠️ Failed to record irrigation confirmation.');
+            }
+        }
+
         // Hook initial sync on page load
         window.addEventListener('DOMContentLoaded', () => {
             syncCropUI();
             runDigitalTwin();
+            loadWeatherIrrigationDecision();
         });
 
         function toggleManualInput() {

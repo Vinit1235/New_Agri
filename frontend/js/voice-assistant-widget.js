@@ -54,8 +54,12 @@
                     
                     <div class="voice-assistant-body">
                         <div class="voice-assistant-status" id="voice-status">
-                            Click microphone to speak
+                            Click microphone or type a command
                         </div>
+                        <form id="voice-text-form" style="display:flex;gap:6px;margin-bottom:10px;">
+                            <input id="voice-text-input" type="text" placeholder="Type: Pump ON, Switch crop wheat..." style="flex:1;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;" />
+                            <button type="submit" style="padding:8px 12px;background:#2E7D32;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;">Send</button>
+                        </form>
                         
                         <div class="voice-assistant-transcript" id="voice-transcript" style="display: none;">
                             <strong>You:</strong> <span id="transcript-text"></span>
@@ -351,21 +355,23 @@
             // Fetch latest sensor data
             const sensorData = await fetchLatestSensorData();
             
-            // Build request body
+            // Build request body (let backend fetch live DB telemetry by field_id)
             const selectedLang = document.getElementById('voice-language')?.value || 'hi-IN';
             const requestBody = {
                 text: text,
-                field_id: currentFieldId ? parseInt(currentFieldId) : null,
+                field_id: currentFieldId ? parseInt(currentFieldId) : 1,
                 language: selectedLang
             };
 
-            // Add sensor data if not available from DB
-            if (!sensorData) {
-                requestBody.moisture = 28.5;
-                requestBody.ph = 6.7;
-                requestBody.ec = 5.4;
-                requestBody.temperature = 28.0;
-                requestBody.last_action = "Monitoring";
+            if (sensorData) {
+                requestBody.moisture = sensorData.moisture ?? null;
+                requestBody.temperature = sensorData.temperature ?? null;
+                requestBody.humidity = sensorData.humidity ?? null;
+                requestBody.ph = sensorData.ph ?? null;
+                requestBody.ec_dsm = sensorData.ec_dsm ?? null;
+                requestBody.nitrogen = sensorData.nitrogen ?? null;
+                requestBody.phosphorus = sensorData.phosphorus ?? null;
+                requestBody.potassium = sensorData.potassium ?? null;
             }
 
             const headers = { 'Content-Type': 'application/json' };
@@ -458,10 +464,14 @@
         const dataEl = document.getElementById('voice-data');
         const parts = [];
         
+        if (context.active_crop) parts.push(`Crop: ${context.active_crop}`);
         if (context.moisture !== undefined) parts.push(`Moisture: ${context.moisture}%`);
-        if (context.ph !== undefined) parts.push(`pH: ${context.ph}`);
-        if (context.ec !== undefined) parts.push(`EC: ${context.ec} dS/m`);
+        if (context.ph !== undefined && context.ph !== null) parts.push(`pH: ${context.ph}`);
+        if (context.ec_dsm !== undefined && context.ec_dsm !== null) parts.push(`EC: ${context.ec_dsm} dS/m`);
+        if (context.nitrogen !== undefined && context.nitrogen !== null) parts.push(`NPK: ${context.nitrogen}/${context.phosphorus}/${context.potassium}`);
+        if (context.ml_fertilizer) parts.push(`ML: ${context.ml_fertilizer}`);
         if (context.temperature !== undefined) parts.push(`Temp: ${context.temperature}°C`);
+        if (Array.isArray(context.actions_taken) && context.actions_taken.length) parts.push(`Wi-Fi: ${context.actions_taken.join(', ')}`);
         
         if (parts.length > 0) {
             document.getElementById('data-text').textContent = parts.join(' | ');
@@ -539,6 +549,19 @@
         const dialog = document.getElementById('voice-assistant-dialog');
         const closeBtn = document.getElementById('voice-assistant-close');
         const langSelect = document.getElementById('voice-language');
+        const textForm = document.getElementById('voice-text-form');
+        const textInput = document.getElementById('voice-text-input');
+
+        if (textForm && textInput) {
+            textForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const q = textInput.value.trim();
+                if (!q || isProcessing) return;
+                textInput.value = '';
+                showTranscript(q);
+                processVoiceQuery(q);
+            });
+        }
 
         // Sync initial voice language with saved UI language if set
         const langMap = { hi: 'hi-IN', mr: 'mr-IN', ta: 'ta-IN', en: 'en-IN' };

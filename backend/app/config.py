@@ -43,9 +43,10 @@ class Settings(BaseSettings):
     # --- Rate limit ---
     telemetry_rate_per_min: int = 60
 
-    # --- Gemini ---
+    # --- Gemini (3-key automatic 429 failover queue) ---
     gemini_api_key: str = ""
-    gemini_api_key_1: str = ""  # Backup API key
+    gemini_api_key_1: str = ""  # Backup API key 1
+    gemini_api_key_2: str = ""  # Backup API key 2
 
     # --- Alerts (Email / WhatsApp) ---
     alert_email: str = ""

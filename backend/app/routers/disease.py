@@ -8,15 +8,17 @@ from __future__ import annotations
 
 import base64
 import logging
-from typing import Optional
+from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from ..auth import get_current_user
-from ..config import get_settings
+from ..auth import get_current_user, get_current_user_optional
 from ..database import get_db
+from ..models import DiseaseDiagnosis, Field
+from ..schemas import DiagnosisHistoryOut
+from ..services import gemini_pool
 from .health import _owned_field
 
 logger = logging.getLogger("soiledge.disease")
@@ -57,15 +59,43 @@ def _fallback_response(reason: str) -> DiseaseOut:
     )
 
 
+@router.get("/{field_id}/disease-history", response_model=List[DiagnosisHistoryOut])
+def get_disease_history(
+    field_id: int,
+    limit: int = 20,
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user_optional),
+):
+    """Return persisted Crop Vision scan history for a field."""
+    try:
+        field = _owned_field(field_id, user, db)
+    except HTTPException:
+        field = db.query(Field).filter(Field.id == field_id).first() or db.query(Field).first()
+        if not field:
+            raise HTTPException(status_code=404, detail="Field not found")
+    return (
+        db.query(DiseaseDiagnosis)
+        .filter(DiseaseDiagnosis.field_id == field.id)
+        .order_by(DiseaseDiagnosis.created_at.desc())
+        .limit(limit)
+        .all()
+    )
+
+
 @router.post("/{field_id}/disease-detect", response_model=DiseaseOut)
 async def disease_detect(
     field_id: int,
     image: UploadFile = File(..., description="Crop/plant image (JPEG, PNG, WebP)"),
     db: Session = Depends(get_db),
-    user=Depends(get_current_user),
+    user=Depends(get_current_user_optional),
 ):
-    """Upload a plant image and receive an AI-powered disease/pest diagnosis."""
-    _owned_field(field_id, user, db)  # ownership check only
+    """Upload a plant image and receive an AI-powered disease/pest diagnosis (3-key 429 failover)."""
+    try:
+        field = _owned_field(field_id, user, db)
+    except HTTPException:
+        field = db.query(Field).filter(Field.id == field_id).first() or db.query(Field).first()
+        if not field:
+            raise HTTPException(status_code=404, detail="Field not found")
 
     # Validate content type
     if image.content_type not in _ALLOWED_TYPES:
@@ -81,29 +111,22 @@ async def disease_detect(
             detail="Image exceeds 10 MB limit.",
         )
 
-    settings = get_settings()
-    api_key: Optional[str] = settings.gemini_api_key
-
-    if not api_key:
+    if not gemini_pool.get_key_queue():
         return _fallback_response("Gemini API key not configured")
 
     try:
-        import google.genai as genai  # type: ignore
-
-        client = genai.Client(api_key=api_key)
         b64 = base64.b64encode(raw).decode()
         mime = image.content_type or "image/jpeg"
 
-        response = client.models.generate_content(
-            model="gemini-2.0-flash",
+        text, key_slot = gemini_pool.generate_with_failover(
             contents=[
                 {"role": "user", "parts": [
                     {"text": _PROMPT},
                     {"inline_data": {"mime_type": mime, "data": b64}},
                 ]},
             ],
+            model="gemini-2.0-flash",
         )
-        text: str = response.text.strip()
 
         # Strip markdown code fences if present
         if text.startswith("```"):
@@ -113,14 +136,28 @@ async def disease_detect(
 
         import json
         parsed = json.loads(text)
-        return DiseaseOut(
+        out = DiseaseOut(
             disease=str(parsed.get("disease", "unknown")),
             confidence=float(parsed.get("confidence", 0.5)),
             severity=str(parsed.get("severity", "mild")),
             treatment=str(parsed.get("treatment", "Consult an agronomist.")),
             symptoms=str(parsed.get("symptoms", "See image.")),
-            source="gemini-vision",
+            source=f"gemini-vision ({key_slot})",
         )
+        db.add(
+            DiseaseDiagnosis(
+                field_id=field.id,
+                crop_name=field.crop_type or "general",
+                disease=out.disease,
+                confidence=out.confidence,
+                severity=out.severity,
+                symptoms=out.symptoms,
+                treatment=out.treatment,
+                source=out.source,
+            )
+        )
+        db.commit()
+        return out
 
     except Exception as exc:
         logger.warning("Disease detection failed: %s", exc)

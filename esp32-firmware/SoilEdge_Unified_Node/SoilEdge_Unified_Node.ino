@@ -2,21 +2,21 @@
  * ==============================================================================
  * SOIL-EDGE UNIFIED ESP32 FIRMWARE (NPK 7-in-1 RS485 + Edge AI + Dynamic Schema)
  * ==============================================================================
- * Matches Hardware Wiring Diagram:
- *   - 12V -> LM2596 (5.00V) -> +5V BUS -> ESP32 VIN, Turbidity, Flow, NPK 7-in-1, Relay VCC
- *   - ESP32 3V3 -> +3V3 BUS -> HW-103 Soil, DHT11, MAX485 (3.3V logic safe)
+ * Matches Hardware Wiring Diagram (Direct 3.3V, No Resistors, Single Relay GPIO 23):
+ *   - 12V -> LM2596 (5.00V) -> +5V BUS -> ESP32 VIN, 5V Pump Relay VCC (when untethered)
+ *   - ESP32 3V3 -> +3V3 BUS -> HW-103 Soil, DHT11, Turbidity, Flow Sensor, MAX485
  *
  *   Pin Map:
  *   - GPIO 35 (ADC1_CH7) : HW-103 Soil Moisture Analog (3.3V, no transistor switch)
- *   - GPIO 4             : DHT11 Temp + Humidity (3.3V, 10k pull-up)
- *   - GPIO 34 (ADC1_CH6) : Turbidity AO (5V via 5.6k / 10k voltage divider)
- *   - GPIO 27            : Water Flow Hall Sensor SIG (5V, 10k pull-up to 3.3V)
+ *   - GPIO 4             : DHT11 Temp + Humidity (3.3V, 3-pin module)
+ *   - GPIO 34 (ADC1_CH6) : Turbidity AO (3.3V direct, PCB switch on A, no divider)
+ *   - GPIO 27            : Water Flow Hall Sensor SIG (3.3V direct, internal INPUT_PULLUP)
  *   - GPIO 16 (RX2)      : MAX485 RO (3.3V powered)
  *   - GPIO 17 (TX2)      : MAX485 DI
- *   - GPIO 18            : MAX485 RE (Receiver Enable, active-LOW)
- *   - GPIO 19            : MAX485 DE (Driver Enable, active-HIGH)
- *   - GPIO 23            : Relay Module IN1 (K1 Water Pump, active-LOW)
- *   - GPIO 22            : Relay Module IN2 (K2 Fertilizer Valve, active-LOW)
+ *   - GPIO 18            : MAX485 RE (Receiver Enable; or RE+DE jumpered on 18)
+ *   - GPIO 19            : MAX485 DE (Driver Enable, driven together with RE)
+ *   - GPIO 23            : Single 5V Relay IN (K1 Water Pump / DC Motor, active-LOW)
+ *   - GPIO 2             : Onboard LED (mirrors Pump state; no external wire)
  * ==============================================================================
  */
 
@@ -43,13 +43,14 @@ const char* ESP_DEVICE_SECRET     = "soiledge_sec_esp32_token_981e80ce";
 // 2. HARDWARE PINS (Exact match to wiring schematic)
 // ------------------------------------------------------------------------------
 #define DEFAULT_SOIL_PIN          35   // HW-103 Soil Moisture AO (GPIO 35, ADC1_CH7, no switch)
-#define DEFAULT_DHT_PIN            4   // DHT11 Data Pin (GPIO 4, 10k pull-up to 3.3V)
+#define DEFAULT_DHT_PIN            4   // DHT11 Data Pin (GPIO 4, 3.3V direct)
 #define DEFAULT_DHT_TYPE       DHT11
-#define DEFAULT_TURBIDITY_PIN     34   // Turbidity Sensor AO (GPIO 34, 5.6k/10k divider)
-#define DEFAULT_FLOW_PIN          27   // Water Flow Hall Sensor (GPIO 27, 10k pull-up)
-#define DEFAULT_RELAY_PIN         23   // Relay IN1: K1 Pump (GPIO 23)
-#define DEFAULT_FERT_VALVE_PIN    22   // Relay IN2: K2 Fertilizer Valve (GPIO 22)
-#define RELAY_ACTIVE_LOW        true   // 2-channel relay module is active-LOW
+#define DEFAULT_TURBIDITY_PIN     34   // Turbidity Sensor AO (GPIO 34, 3.3V direct, no divider)
+#define DEFAULT_FLOW_PIN          27   // Water Flow Hall Sensor (GPIO 27, internal INPUT_PULLUP)
+#define DEFAULT_RELAY_PIN         23   // Single Relay IN: K1 Pump / DC Motor (GPIO 23 ONLY)
+#define DEFAULT_FERT_VALVE_PIN    -1   // Disabled (-1 = single relay mode on GPIO 23; software telemetry flag only)
+#define ONBOARD_LED_PIN            2   // Built-in LED mirrors Pump state (no external wire)
+#define RELAY_ACTIVE_LOW        true   // 5V 1-channel relay module is active-LOW
 
 // RS485 / MAX485 (3.3V powered) -> NPK 7-in-1 Modbus RTU
 #define DEFAULT_RS485_RX_PIN      16   // MAX485 RO -> ESP32 RX2
@@ -62,8 +63,10 @@ const char* ESP_DEVICE_SECRET     = "soiledge_sec_esp32_token_981e80ce";
 // Flow sensor calibration (YF-S201: 7.5 pulses/s = 1 L/min)
 const float FLOW_K_FACTOR = 7.5f;
 
-// Turbidity calibration (5.6k / 10k divider = 0.641)
-const float TURB_DIVIDER_RATIO = 10000.0f / (5600.0f + 10000.0f);
+// Direct 3.3V turbidity calibration (no external voltage divider)
+const float TURB_DIVIDER_RATIO = 1.0f;
+const float TURB_V_CLEAR       = 2.80f; // Clear water baseline at 3.3V
+const float TURB_V_MUDDY       = 1.60f; // Muddy water baseline (3000 NTU) at 3.3V
 
 Preferences prefs;
 HardwareSerial RS485Serial(2);
@@ -186,10 +189,15 @@ void setValve(bool enable, const char* reason = "MANUAL") {
     valveStartTimeMs = millis();
   }
   isValveOn = enable;
-  int pin = config.fert_valve_pin > 0 ? config.fert_valve_pin : DEFAULT_FERT_VALVE_PIN;
-  pinMode(pin, OUTPUT);
-  digitalWrite(pin, RELAY_ACTIVE_LOW ? (enable ? LOW : HIGH) : (enable ? HIGH : LOW));
-  Serial.printf("[Fertilizer Valve K2] %s (%s) | GPIO %d\n", enable ? "OPEN" : "CLOSED", reason, pin);
+  int pin = config.fert_valve_pin;
+  if (pin >= 0) {
+    pinMode(pin, OUTPUT);
+    digitalWrite(pin, RELAY_ACTIVE_LOW ? (enable ? LOW : HIGH) : (enable ? HIGH : LOW));
+    Serial.printf("[Fertilizer Valve K2] %s (%s) | GPIO %d\n", enable ? "OPEN" : "CLOSED", reason, pin);
+  } else {
+    Serial.printf("[Fertilizer Advisory] %s (%s) | Virtual (single-relay GPIO 23 mode)\n",
+                  enable ? "ACTIVE" : "OFF", reason);
+  }
 }
 
 void setPump(bool enable, const char* reason = "MANUAL") {
@@ -208,6 +216,7 @@ void setPump(bool enable, const char* reason = "MANUAL") {
   }
 
   isPumpOn = enable;
+  digitalWrite(ONBOARD_LED_PIN, isPumpOn ? HIGH : LOW);
   digitalWrite(config.relay_gpio_pin, RELAY_ACTIVE_LOW ? (isPumpOn ? LOW : HIGH) : (isPumpOn ? HIGH : LOW));
 }
 
@@ -237,8 +246,8 @@ float readTurbidity() {
   int raw = analogRead(config.turbidity_pin);
   float v_adc = raw * (3.3f / 4095.0f);
   float v_sensor = v_adc / TURB_DIVIDER_RATIO;
-  // ~4.2V = clear (0 NTU), ~2.5V = muddy (3000 NTU)
-  float ntu = (4.20f - v_sensor) * (3000.0f / (4.20f - 2.50f));
+  // Direct 3.3V scaling: 2.80V = clear (0 NTU), 1.60V = muddy (3000 NTU)
+  float ntu = (TURB_V_CLEAR - v_sensor) * (3000.0f / (TURB_V_CLEAR - TURB_V_MUDDY));
   return constrain(ntu, 0.0f, 3000.0f);
 }
 
@@ -543,8 +552,9 @@ bool applyDynamicJsonSchema(const String& jsonString) {
   config.check_interval_sec     = doc["edge_operating"]["check_interval_sec"]             | 10;
   config.telemetry_interval_sec = doc["edge_operating"]["telemetry_publish_interval_sec"] | 5;
 
+  pinMode(ONBOARD_LED_PIN, OUTPUT);
   pinMode(config.relay_gpio_pin, OUTPUT);
-  pinMode(config.fert_valve_pin, OUTPUT);
+  if (config.fert_valve_pin >= 0) pinMode(config.fert_valve_pin, OUTPUT);
   setPump(false, "INIT_APPLY");
   setValve(false, "INIT_APPLY");
 
@@ -628,9 +638,12 @@ void postTelemetryToWebsite() {
   if (code == HTTP_CODE_OK || code == 201) {
     String response = http.getString();
     Serial.printf("[HTTP] POST %s -> HTTP %d OK\n", url.c_str(), code);
-    if (response.indexOf("\"crop_profile\"") >= 0 || response.indexOf("\"thresholds\"") >= 0) {
-      applyDynamicJsonSchema(response);
-    } else if (response.indexOf("\"fertilizer_override\":true") >= 0) {
+    if (response.indexOf("\"pump_override\":true") >= 0) {
+      setPump(true, "REMOTE_WIFI_AGENT");
+    } else if (response.indexOf("\"pump_override\":false") >= 0) {
+      setPump(false, "REMOTE_WIFI_AGENT");
+    }
+    if (response.indexOf("\"fertilizer_override\":true") >= 0) {
       if (!npkProbeOnline || currentEcDsm < config.max_ec_dsm) {
         setValve(true, "REMOTE_WIFI_OPEN");
       } else {
@@ -638,6 +651,11 @@ void postTelemetryToWebsite() {
       }
     } else if (response.indexOf("\"fertilizer_override\":false") >= 0) {
       setValve(false, "REMOTE_WIFI_CLOSE");
+    }
+    if (response.indexOf("\"schema_changed\":true") >= 0) {
+      pollSchemaFeedFromApp();
+    } else if (response.indexOf("\"crop_profile\"") >= 0 || response.indexOf("\"thresholds\"") >= 0) {
+      applyDynamicJsonSchema(response);
     }
   } else if (code > 0) {
     Serial.printf("[HTTP] POST %s -> HTTP %d: %s\n", url.c_str(), code, http.getString().c_str());
@@ -748,6 +766,26 @@ void handleSetCrop() {
     minM = 35.0f; targetM = 70.0f; maxRun = 300; maxEc = 3.5f; minN = 90; minP = 40; minK = 50;
   } else if (lower.indexOf("maize") >= 0 || lower.indexOf("corn") >= 0) {
     minM = 25.0f; targetM = 60.0f; maxRun = 200; maxEc = 3.2f; minN = 65; minP = 30; minK = 20;
+  } else if (lower.indexOf("potato") >= 0) {
+    minM = 30.0f; targetM = 65.0f; maxRun = 180; maxEc = 2.2f; minN = 80; minP = 45; minK = 55;
+  } else if (lower.indexOf("chilli") >= 0) {
+    minM = 25.0f; targetM = 60.0f; maxRun = 180; maxEc = 2.5f; minN = 70; minP = 35; minK = 35;
+  } else if (lower.indexOf("onion") >= 0) {
+    minM = 28.0f; targetM = 60.0f; maxRun = 180; maxEc = 2.0f; minN = 65; minP = 35; minK = 40;
+  } else if (lower.indexOf("chickpea") >= 0 || lower.indexOf("chana") >= 0) {
+    minM = 20.0f; targetM = 45.0f; maxRun = 150; maxEc = 2.5f; minN = 25; minP = 40; minK = 25;
+  } else if (lower.indexOf("mustard") >= 0) {
+    minM = 20.0f; targetM = 45.0f; maxRun = 180; maxEc = 3.5f; minN = 55; minP = 30; minK = 25;
+  } else if (lower.indexOf("groundnut") >= 0) {
+    minM = 22.0f; targetM = 50.0f; maxRun = 180; maxEc = 2.8f; minN = 25; minP = 40; minK = 35;
+  } else if (lower.indexOf("soybean") >= 0) {
+    minM = 25.0f; targetM = 55.0f; maxRun = 180; maxEc = 3.0f; minN = 30; minP = 45; minK = 30;
+  } else if (lower.indexOf("banana") >= 0) {
+    minM = 35.0f; targetM = 70.0f; maxRun = 240; maxEc = 2.2f; minN = 90; minP = 45; minK = 60;
+  } else if (lower.indexOf("mango") >= 0) {
+    minM = 22.0f; targetM = 50.0f; maxRun = 240; maxEc = 2.5f; minN = 50; minP = 30; minK = 40;
+  } else if (lower.indexOf("grapes") >= 0) {
+    minM = 25.0f; targetM = 55.0f; maxRun = 180; maxEc = 2.0f; minN = 55; minP = 40; minK = 60;
   }
 
   strlcpy(config.crop_name, cropName.c_str(), sizeof(config.crop_name));
@@ -853,8 +891,12 @@ void setup() {
   }
 
   dht.begin();
-  pinMode(config.fert_valve_pin, OUTPUT);
-  digitalWrite(config.fert_valve_pin, RELAY_ACTIVE_LOW ? HIGH : LOW);
+  pinMode(ONBOARD_LED_PIN, OUTPUT);
+  digitalWrite(ONBOARD_LED_PIN, LOW);
+  if (config.fert_valve_pin >= 0) {
+    pinMode(config.fert_valve_pin, OUTPUT);
+    digitalWrite(config.fert_valve_pin, RELAY_ACTIVE_LOW ? HIGH : LOW);
+  }
   pinMode(config.flow_sensor_pin, INPUT_PULLUP);
   attachInterrupt(digitalPinToInterrupt(config.flow_sensor_pin), onFlowPulse, FALLING);
   lastFlowCalcMs = millis();

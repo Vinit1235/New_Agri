@@ -520,6 +520,7 @@
                 <li><a href="#recommendations">Recommendations</a></li>
                 <li><a href="#npk-details">NPK Mix</a></li>
                 <li><a href="#tips">Production Tips</a></li>
+                <li><a href="app.html" class="btn-nav" style="background:#059669;color:#fff;">🌱 Farmer App</a></li>
                 <li><a href="dashboard.html" class="btn-nav">Dashboard</a></li>
             </ul>
             <button class="mobile-menu-btn" id="mobileMenuBtn">
@@ -583,6 +584,14 @@
                         <option value="Maize">🌽 Maize / Corn (120:60:40)</option>
                         <option value="Potato">🥔 Potato (150:100:150)</option>
                         <option value="Chilli">🌶️ Chilli (120:60:60)</option>
+                        <option value="Onion">🧅 Onion (110:50:80)</option>
+                        <option value="Chickpea">🫘 Chickpea / Chana (25:50:30)</option>
+                        <option value="Mustard">🌼 Mustard (80:40:30)</option>
+                        <option value="Groundnut">🥜 Groundnut (25:50:45)</option>
+                        <option value="Soybean">🌱 Soybean (30:60:40)</option>
+                        <option value="Banana">🍌 Banana (200:80:200)</option>
+                        <option value="Mango">🥭 Mango (100:50:100)</option>
+                        <option value="Grapes">🍇 Grapes (120:80:160)</option>
                     </select>
                 </div>
             </div>
@@ -598,10 +607,10 @@
                 </div>
                 <div style="display: flex; gap: 10px;">
                     <button type="button" id="btnTriggerFertValve" onclick="triggerFertilizerValve(true)" style="background: #ffffff; color: #4a148c; border: none; padding: 9px 18px; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); transition: all 0.2s;">
-                        <i class="fas fa-vial"></i> Trigger ESP32 Fertilizer Valve (GPIO 22)
+                        <i class="fas fa-water"></i> Start ESP32 Pump Relay (GPIO 23)
                     </button>
                     <button type="button" id="btnStopFertValve" onclick="triggerFertilizerValve(false)" style="background: rgba(239,68,68,0.9); color: white; border: none; padding: 9px 18px; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 8px;">
-                        <i class="fas fa-times-circle"></i> Close Valve
+                        <i class="fas fa-times-circle"></i> Stop Pump
                     </button>
                 </div>
             </div>
@@ -1663,8 +1672,16 @@
             'Cotton': { n: 100, p: 50, k: 50, maxEc: 5.0, phMin: 6.5, phMax: 8.0, icon: '🌿', formula: 'NPK 20:20:0:13 + Foliar Boron & Magnesium Sulphate spray', schedule: '3 splits: Square formation, flowering, and boll development' },
             'Sugarcane': { n: 250, p: 100, k: 120, maxEc: 3.5, phMin: 6.0, phMax: 7.5, icon: '🎋', formula: 'SSP + Urea (Heavy Nitrogen consumer) + Azotobacter biofertilizer', schedule: 'Basal at planting, 45 days, 90 days, and 120 days post-germination' },
             'Maize': { n: 120, p: 60, k: 40, maxEc: 3.2, phMin: 5.8, phMax: 7.0, icon: '🌽', formula: 'DAP basal + Zinc Sulphate + Top-dressed Urea at knee-high stage', schedule: 'Basal 33% N, Knee-high stage 33%, Tasseling/Silking 34%' },
-            'Potato': { n: 150, p: 100, k: 150, maxEc: 2.5, phMin: 5.0, phMax: 6.5, icon: '🥔', formula: 'Complex 10:26:26 + Potassium Schoenite for starch accumulation', schedule: '50% NPK at planting, 50% at earthing-up (30-35 DAP)' },
-            'Chilli': { n: 120, p: 60, k: 60, maxEc: 2.0, phMin: 6.0, phMax: 7.0, icon: '🌶️', formula: '19:19:19 water-soluble + Micronutrient cocktail with Boron', schedule: 'Fertigate every 10 days starting 15 days post-transplanting' }
+            'Potato': { n: 150, p: 100, k: 150, maxEc: 2.2, phMin: 5.0, phMax: 6.5, icon: '🥔', formula: 'Complex 10:26:26 + Potassium Schoenite for starch accumulation', schedule: '50% NPK at planting, 50% at earthing-up (30-35 DAP)' },
+            'Chilli': { n: 120, p: 60, k: 60, maxEc: 2.5, phMin: 6.0, phMax: 7.0, icon: '🌶️', formula: '19:19:19 water-soluble + Micronutrient cocktail with Boron', schedule: 'Fertigate every 10 days starting 15 days post-transplanting' },
+            'Onion': { n: 110, p: 50, k: 80, maxEc: 2.0, phMin: 6.0, phMax: 7.0, icon: '🧅', formula: 'Urea + SSP + MOP + Sulphur (30 kg/ha) for pungency & bulb size', schedule: 'Basal 33% N + full P/K/S, top-dress at 30 & 45 DAT' },
+            'Chickpea': { n: 25, p: 50, k: 30, maxEc: 2.5, phMin: 6.0, phMax: 7.5, icon: '🫘', formula: 'Rhizobium seed treatment + DAP basal + Sulphur', schedule: 'Full basal dose at sowing (pulse fixes atmospheric N)' },
+            'Mustard': { n: 80, p: 40, k: 30, maxEc: 3.5, phMin: 6.0, phMax: 7.5, icon: '🌼', formula: 'Urea + SSP (supplies Sulphur) + MOP', schedule: '50% N + full P/K basal, 50% N at first irrigation (30 DAS)' },
+            'Groundnut': { n: 25, p: 50, k: 45, maxEc: 2.8, phMin: 6.0, phMax: 7.2, icon: '🥜', formula: 'Rhizobium + SSP + Gypsum (500 kg/ha at pegging)', schedule: 'Basal NPK + Gypsum at 40-45 DAS flowering/pegging stage' },
+            'Soybean': { n: 30, p: 60, k: 40, maxEc: 3.0, phMin: 6.0, phMax: 7.2, icon: '🌱', formula: 'Rhizobium japonicum + SSP + MOP', schedule: 'Full basal NPK at sowing with PSB biofertilizer' },
+            'Banana': { n: 200, p: 80, k: 200, maxEc: 2.2, phMin: 6.0, phMax: 7.5, icon: '🍌', formula: 'Urea + DAP + Heavy MOP splits + Magnesium Sulphate', schedule: 'Monthly splits from Month 2 to Bunch emergence' },
+            'Mango': { n: 100, p: 50, k: 100, maxEc: 2.5, phMin: 5.5, phMax: 7.5, icon: '🥭', formula: 'FYM + Urea + SSP + MOP + Zinc/Boron foliar spray', schedule: 'Post-harvest (July) & pre-flowering basin application' },
+            'Grapes': { n: 120, p: 80, k: 160, maxEc: 2.0, phMin: 6.2, phMax: 7.5, icon: '🍇', formula: 'Potassium Nitrate (13:0:45) + DAP + Micronutrients', schedule: 'April back-pruning & October forward-pruning schedules' }
         };
 
         let currentFertCrop = localStorage.getItem('selected_crop') || 'Tomato';
@@ -1697,7 +1714,7 @@
             if (optPh) optPh.textContent = `${rule.phMin} — ${rule.phMax}`;
 
             // Check Salinity Interlock
-            evaluateSalinityInterlock(currentEcValue || 1.4, rule);
+            evaluateSalinityInterlock(currentEcValue, rule);
         }
 
         function evaluateSalinityInterlock(ec, rule) {
@@ -1709,20 +1726,37 @@
 
             if (!banner) return;
 
+            if (ec === null || ec === undefined || Number.isNaN(Number(ec))) {
+                banner.style.background = 'rgba(59,130,246,0.18)';
+                banner.style.borderColor = 'rgba(96,165,250,0.4)';
+                icon.className = 'fas fa-hourglass-half';
+                icon.style.color = '#93c5fd';
+                title.textContent = `⏳ Soil Salinity Interlock: Waiting for RS485 EC (Max ≤ ${rule.maxEc} dS/m)`;
+                title.style.color = '#ffffff';
+                desc.textContent = `Manual GPIO 23 pump relay remains ready for irrigation/fertigation control over Wi-Fi.`;
+                if (btn && !isFertValveActive) {
+                    btn.disabled = false;
+                    btn.style.opacity = '1.0';
+                    btn.style.cursor = 'pointer';
+                    btn.innerHTML = `<i class="fas fa-water"></i> Start ESP32 Pump Relay (GPIO 23)`;
+                }
+                return;
+            }
+
             if (ec > rule.maxEc) {
                 // LOCKOUT TRIGGERED
                 banner.style.background = 'rgba(239,68,68,0.25)';
                 banner.style.borderColor = 'rgba(239,68,68,0.6)';
                 icon.className = 'fas fa-exclamation-triangle';
                 icon.style.color = '#ef4444';
-                title.textContent = `🚨 SALINITY INTERLOCK ACTIVE — FERTILIZER VALVE LOCKED (${ec} dS/m > ${rule.maxEc} limit)`;
+                title.textContent = `🚨 SALINITY INTERLOCK ACTIVE — FERTIGATION PAUSED (${ec} dS/m > ${rule.maxEc} limit)`;
                 title.style.color = '#fecaca';
-                desc.textContent = `Soil salinity exceeds maximum safe limit for ${currentFertCrop}. Further chemical injection will cause osmotic root burn. Microcontroller valve is LOCKED. Initiate fresh water leaching immediately.`;
+                desc.textContent = `Soil salinity exceeds maximum safe limit for ${currentFertCrop}. Avoid chemical fertilizer injection; leach salts with fresh water using pump relay (GPIO 23).`;
                 if (btn) {
-                    btn.disabled = true;
-                    btn.style.opacity = '0.4';
-                    btn.style.cursor = 'not-allowed';
-                    btn.innerHTML = `<i class="fas fa-lock"></i> Valve Locked by Interlock`;
+                    btn.disabled = false;
+                    btn.style.opacity = '1.0';
+                    btn.style.cursor = 'pointer';
+                    btn.innerHTML = `<i class="fas fa-tint"></i> Leach With Fresh Water (GPIO 23)`;
                 }
             } else {
                 // PERMITTED
@@ -1732,12 +1766,12 @@
                 icon.style.color = '#4ade80';
                 title.textContent = `✅ Soil Salinity Interlock: SAFE (${ec} dS/m ≤ ${rule.maxEc} max)`;
                 title.style.color = '#ffffff';
-                desc.textContent = `Electrical conductivity is within the safe absorption tolerance for ${currentFertCrop}. Fertigation injection permitted.`;
+                desc.textContent = `Electrical conductivity is within safe absorption tolerance for ${currentFertCrop}. Pump irrigation & fertigation permitted.`;
                 if (btn && !isFertValveActive) {
                     btn.disabled = false;
                     btn.style.opacity = '1.0';
                     btn.style.cursor = 'pointer';
-                    btn.innerHTML = `<i class="fas fa-vial"></i> Trigger ESP32 Fertilizer Valve (GPIO 22)`;
+                    btn.innerHTML = `<i class="fas fa-water"></i> Start ESP32 Pump Relay (GPIO 23)`;
                 }
             }
         }
@@ -1745,9 +1779,20 @@
         function onFertCropChange(newCrop) {
             currentFertCrop = newCrop;
             localStorage.setItem('selected_crop', newCrop);
-            syncFertCropUI(typeof ec !== 'undefined' ? ec : 1.4);
-            showToast(`🌱 Target Crop changed to ${newCrop}. Updated NPK and Salinity EC limits.`);
-            
+            syncFertCropUI(typeof ec !== 'undefined' ? ec : null);
+            showToast(`🌱 Target Crop changed to ${newCrop}. Pushing new thresholds to ESP32 over Wi-Fi...`);
+
+            // Push crop & ICAR thresholds to ESP32 schema over Wi-Fi immediately
+            fetch(`${API_BASE}/api/esp/control`, {
+                method: 'POST',
+                headers: getSafeHeaders(),
+                body: JSON.stringify({
+                    field_id: activeFieldId || 1,
+                    device_id: activeDeviceId || 'esp32-01',
+                    crop_type: newCrop
+                })
+            }).catch(e => console.log('ESP schema control:', e));
+
             const token = localStorage.getItem('krishi_token');
             if (token) {
                 fetch(`${API_BASE}/api/fields`, { headers: { 'Authorization': `Bearer ${token}` } })
@@ -1765,13 +1810,12 @@
         }
 
         function triggerFertilizerValve(open) {
-            const rule = getActiveFertCropRule();
             const btn = document.getElementById('btnTriggerFertValve');
 
             if (open) {
                 isFertValveActive = true;
-                valveCountdown = 60; // 60 seconds fertigation pulse
-                btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Solenoid Injecting (${valveCountdown}s)`;
+                valveCountdown = 60;
+                btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Pump Running (${valveCountdown}s)`;
                 btn.style.background = '#22c55e';
                 btn.style.color = '#ffffff';
 
@@ -1780,37 +1824,36 @@
                     valveCountdown--;
                     if (valveCountdown <= 0) {
                         triggerFertilizerValve(false);
-                        showToast(`✅ Fertigation pulse completed (60s). Solenoid valve closed.`);
+                        showToast(`✅ Irrigation/fertigation pulse completed (60s). Pump stopped.`);
                     } else {
-                        btn.innerHTML = `<i class="fas fa-vial"></i> Solenoid Injecting (${valveCountdown}s)`;
+                        btn.innerHTML = `<i class="fas fa-water"></i> Pump Running (${valveCountdown}s)`;
                     }
                 }, 1000);
 
-                showToast(`⚡ Dispatched command: ESP32 Fertilizer Solenoid OPEN (GPIO 22 LOW)`);
+                showToast(`⚡ Dispatched Wi-Fi command: ESP32 Pump Relay ON (GPIO 23)`);
             } else {
                 isFertValveActive = false;
                 clearInterval(valveTimerInterval);
-                btn.innerHTML = `<i class="fas fa-vial"></i> Trigger ESP32 Fertilizer Valve (GPIO 22)`;
+                btn.innerHTML = `<i class="fas fa-water"></i> Start ESP32 Pump Relay (GPIO 23)`;
                 btn.style.background = '#ffffff';
                 btn.style.color = '#4a148c';
-                showToast(`🛑 Fertilizer Solenoid Closed (GPIO 22 HIGH)`);
+                showToast(`🛑 ESP32 Pump Relay Stopped (GPIO 23)`);
             }
 
-            // Send actual actuation command to backend (relayed to ESP32 over WiFi)
-            fetch(`${API_BASE}/api/esp/telemetry`, {
+            // Send pump control command to backend (relayed to ESP32 over Wi-Fi)
+            fetch(`${API_BASE}/api/esp/control`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-ESP-TOKEN': 'soiledge_sec_esp32_token_981e80ce' },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
+                    field_id: activeFieldId || 1,
                     device_id: activeDeviceId || 'esp32-01',
-                    valve_active: open,
-                    command: open ? 'valve_on' : 'valve_off',
-                    duration_sec: 60
+                    pump: open
                 })
             }).catch(e => console.warn('Local dispatch:', e));
         }
 
         window.addEventListener('DOMContentLoaded', () => {
-            syncFertCropUI(ec !== null ? ec : 1.4);
+            syncFertCropUI(ec);
         });
 
     </script>

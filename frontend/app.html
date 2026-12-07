@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Krishinayan · SoilEdge Precision Farmer App</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="js/config.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #059669;
+      --accent-soft: #ecfdf5;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --info: #0284c7;
+    }
+    [data-palette="terracotta"] { --bg: #faf8f5; --border: #eae4dc; --accent: #c26d45; --accent-soft: #fff7ed; }
+    [data-palette="nordic"]     { --bg: #f4f6f9; --border: #e2e8f0; --accent: #0284c7; --accent-soft: #e0f2fe; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; max-width: 100%; overflow-x: clip; overscroll-behavior-x: none; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    body { padding-bottom: 84px; }
+    .topbar { position: sticky; top: 0; z-index: 40; background: var(--card); border-bottom: 1px solid var(--border); padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; min-width: 0; }
+    .brand-dot { width: 34px; height: 34px; border-radius: 10px; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .nav-desktop { display: none; gap: 6px; }
+    .nav-btn { border: none; background: transparent; color: var(--muted); font-weight: 700; font-size: 13px; padding: 8px 13px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .nav-btn.active { background: var(--accent-soft); color: var(--accent); }
+    .status-pill { font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: #fef3c7; color: #92400e; white-space: nowrap; }
+    .status-pill.online { background: #dcfce7; color: #166534; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .view { display: none; flex-direction: column; gap: 16px; min-width: 0; }
+    .view.active { display: flex; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; min-width: 0; }
+    .card-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .card-h h2 { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; min-width: 0; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; min-width: 0; }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; min-width: 0; }
+    .metric .lbl { font-size: 11.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .metric .val { font-size: 24px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .metric .sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .btn { border: none; border-radius: 11px; padding: 11px 16px; font-weight: 700; font-size: 13.5px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-soft { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .hero-img { width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--border); display: block; }
+    .crop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+    .crop-tile { border: 1.5px solid var(--border); background: var(--bg); border-radius: 12px; padding: 10px 8px; text-align: center; cursor: pointer; font-size: 12.5px; font-weight: 700; }
+    .crop-tile.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--border); border-radius: 999px; padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; min-width: 0; }
+    input, select { border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 14px; background: #fff; color: var(--text); min-width: 0; }
+    .mic-big { width: 88px; height: 88px; border-radius: 50%; border: none; background: var(--accent); color: #fff; font-size: 34px; cursor: pointer; margin: 6px auto; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(5, 150, 105, 0.25); }
+    .mic-big.listening { background: #dc2626; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+    .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 50; background: var(--card); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px env(safe-area-inset-bottom); }
+    .bnav-btn { border: none; background: transparent; color: var(--muted); font-size: 11px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px; cursor: pointer; }
+    .bnav-btn.active { color: var(--accent); }
+    .bnav-btn i { font-size: 17px; }
+    .toast { position: fixed; top: 68px; right: 16px; z-index: 60; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; display: none; max-width: 320px; }
+    @media (min-width: 900px) { .nav-desktop { display: flex; } .bottom-nav { display: none; } body { padding-bottom: 24px; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot"><i class="fas fa-seedling"></i></div>
+      <div>
+        <div>Krishinayan <span style="font-weight:500;color:var(--muted);font-size:13px;">SoilEdge</span></div>
+      </div>
+    </div>
+    <nav class="nav-desktop" id="desktopNav">
+      <button class="nav-btn active" onclick="switchTab('monitor')"><i class="fas fa-gauge-high"></i> Monitor</button>
+      <button class="nav-btn" onclick="switchTab('schedule')"><i class="fas fa-calendar-check"></i> Schedule</button>
+      <button class="nav-btn" onclick="switchTab('vision')"><i class="fas fa-leaf"></i> Health &amp; Vision</button>
+      <button class="nav-btn" onclick="switchTab('voice')"><i class="fas fa-microphone"></i> Voice AI</button>
+      <button class="nav-btn" onclick="switchTab('settings')"><i class="fas fa-sliders"></i> Settings</button>
+    </nav>
+    <div class="row" style="gap:8px;">
+      <span class="status-pill" id="espStatusBadge">ESP32 Checking...</span>
+      <a href="dashboard.html" class="btn btn-soft" style="padding:7px 11px;min-height:34px;font-size:12px;text-decoration:none;"><i class="fas fa-table-columns"></i> Classic UI</a>
+      <button type="button" class="btn btn-soft" style="padding:7px 11px;min-height:34px;font-size:12px;" onclick="switchTab('settings');setTimeout(()=>document.getElementById('allPortalsCard')?.scrollIntoView({behavior:'smooth'}),80);"><i class="fas fa-compass"></i> All Pages</button>
+    </div>
+  </header>
+
+  <div class="toast" id="toast"></div>
+
+  <main class="wrap">
+    <!-- 1. MONITOR -->
+    <section class="view active" id="view-monitor">
+      <img src="assets/crop-hero.svg" alt="Krishinayan Smart Farm Node" class="hero-img" />
+
+      <div class="card">
+        <div class="card-h">
+          <h2><i class="fas fa-droplet" style="color:var(--accent)"></i> Live Field &amp; Soil Telemetry</h2>
+          <span style="font-size:12px;color:var(--muted);" id="activeCropTag">Crop: Wheat · Field #1</span>
+        </div>
+        <div class="grid-4">
+          <div class="metric"><div class="lbl">Soil Moisture</div><div class="val" id="mMoisture">--%</div><div class="sub">HW-103 GPIO35 / NPK</div></div>
+          <div class="metric"><div class="lbl">Temp / RH</div><div class="val" id="mTempRh">--</div><div class="sub" id="mVpd">VPD: -- kPa</div></div>
+          <div class="metric"><div class="lbl">Soil pH / EC</div><div class="val" id="mPhEc">--</div><div class="sub" id="mSalinity">Salinity: Waiting</div></div>
+          <div class="metric"><div class="lbl">NPK (mg/kg)</div><div class="val" id="mNpk" style="font-size:18px">--</div><div class="sub" id="mNpkKgHa">ICAR kg/ha: --</div></div>
+          <div class="metric"><div class="lbl">Turbidity</div><div class="val" id="mTurb">--</div><div class="sub">NTU (Direct 3.3V GPIO34)</div></div>
+          <div class="metric"><div class="lbl">Water Flow</div><div class="val" id="mFlow">--</div><div class="sub" id="mVol">Session: 0.00 L</div></div>
+          <div class="metric"><div class="lbl">Pump Relay</div><div class="val" id="mPump">OFF</div><div class="sub">Single Relay GPIO 23</div></div>
+          <div class="metric"><div class="lbl">AI Status</div><div class="val" id="mHealth" style="font-size:16px">--</div><div class="sub" id="mLastTs">Updated: --</div></div>
+        </div>
+        <div class="row" style="margin-top:14px;">
+          <button class="btn btn-primary" onclick="sendPumpControl(true)"><i class="fas fa-play"></i> Pump ON (GPIO 23)</button>
+          <button class="btn btn-danger" onclick="sendPumpControl(false)"><i class="fas fa-stop"></i> Pump OFF / Emergency Stop</button>
+          <button class="btn btn-soft" onclick="refreshAll()"><i class="fas fa-rotate"></i> Refresh</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h">
+          <h2><i class="fas fa-cloud-sun-rain" style="color:var(--info)"></i> Weather-Aware Irrigation Gate</h2>
+          <span class="status-pill" id="wiDecisionCode">Evaluating...</span>
+        </div>
+        <p id="wiDecisionReason" style="font-size:13.5px;color:var(--muted);margin-bottom:12px;">Checking rainfall forecast + moisture thresholds...</p>
+        <div class="row">
+          <button class="btn btn-primary" onclick="confirmIrrigation(true)"><i class="fas fa-check"></i> Confirm &amp; Run Pump</button>
+          <button class="btn btn-soft" onclick="confirmIrrigation(false)">Skip / Defer</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. SCHEDULE & CROPS -->
+    <section class="view" id="view-schedule">
+      <div class="card">
+        <div class="card-h">
+          <h2><i class="fas fa-clock" style="color:var(--accent)"></i> Irrigation Schedules (UI + Voice Synced)</h2>
+          <span style="font-size:12px;color:var(--muted);">Weather &amp; Salinity Guard Active</span>
+        </div>
+        <form id="schedForm" class="row" style="margin-bottom:14px;">
+          <input id="schedName" type="text" placeholder="Schedule name (e.g. Morning Drip)" value="Morning Drip" style="flex:1;min-width:150px;" required />
+          <input id="schedTime" type="time" value="06:30" required />
+          <input id="schedDur" type="number" min="15" max="600" value="120" style="width:105px;" title="Duration seconds" />
+          <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Save Schedule</button>
+        </form>
+        <div id="schedulesList" style="display:flex;flex-direction:column;gap:8px;font-size:13.5px;">Loading schedules...</div>
+      </div>
+
+      <div class="card">
+        <div class="card-h">
+          <h2><i class="fas fa-wheat-awn" style="color:var(--accent)"></i> Select Indian Crop Preset (16 Crops)</h2>
+          <span style="font-size:12px;color:var(--muted);">Auto-pushes thresholds to ESP32</span>
+        </div>
+        <div class="crop-grid" id="cropTilesGrid"></div>
+      </div>
+    </section>
+
+    <!-- 3. CROP HEALTH & VISION -->
+    <section class="view" id="view-vision">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-h"><h2><i class="fas fa-camera" style="color:var(--info)"></i> Crop Leaf Vision Scanner</h2></div>
+          <img src="assets/leaf-vision-guide.svg" alt="Healthy vs Diseased Leaf Guide" class="hero-img" style="margin-bottom:12px;" />
+          <input type="file" id="visionFileInput" accept="image/jpeg,image/png,image/webp" capture="environment" style="width:100%;margin-bottom:10px;" />
+          <button class="btn btn-primary" style="width:100%;" onclick="runCropVision()"><i class="fas fa-microscope"></i> Scan Leaf With 3-Key Gemini Vision</button>
+          <div id="visionResult" style="margin-top:12px;font-size:13.5px;color:var(--muted);">Select or take a clear photo of a crop leaf (max 10 MB).</div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2><i class="fas fa-history" style="color:var(--accent)"></i> Saved Vision Scan History</h2></div>
+          <div id="visionHistoryList" style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--muted);">No scans yet.</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-h"><h2><i class="fas fa-layer-group" style="color:var(--accent)"></i> Satellite–IoT Zone Fusion</h2></div>
+          <div id="appFusionList" style="display:flex;flex-direction:column;gap:8px;font-size:13px;">Loading...</div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2><i class="fas fa-flask" style="color:#7c3aed"></i> ML Recommenders &amp; Explainable Evidence</h2></div>
+          <div id="appExplainable" style="font-size:13px;line-height:1.5;margin-bottom:10px;">Loading...</div>
+          <div id="appMlRecs" style="font-size:13px;padding:10px;background:var(--bg);border-radius:10px;border:1px solid var(--border);">Loading ML models...</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h2><i class="fas fa-wave-square" style="color:var(--warn)"></i> Historical Anomalies &amp; Field Maps</h2></div>
+        <div id="appAnomalies" style="font-size:13px;margin-bottom:10px;">Checking trends...</div>
+        <div class="row">
+          <a href="crop-health.html" class="btn btn-soft" style="text-decoration:none;"><i class="fas fa-map"></i> Open Leaflet NDVI Map</a>
+          <a href="watershed-wells.html" class="btn btn-soft" style="text-decoration:none;"><i class="fas fa-water"></i> Open Watershed Map</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. VOICE AI (STT + TTS + AGENTIC TOOLS) -->
+    <section class="view" id="view-voice">
+      <div class="card" style="text-align:center;">
+        <div class="card-h">
+          <h2><i class="fas fa-robot" style="color:var(--accent)"></i> Krishinayan Voice &amp; Text Agent</h2>
+          <div class="row" style="gap:8px;">
+            <select id="voiceLang">
+              <option value="hi-IN">🇮🇳 हिंदी Hindi</option>
+              <option value="mr-IN">🇮🇳 मराठी Marathi</option>
+              <option value="ta-IN">🇮🇳 தமிழ் Tamil</option>
+              <option value="en-IN">🇮🇳 English (India)</option>
+            </select>
+            <label style="font-size:12px;font-weight:700;display:flex;align-items:center;gap:4px;">
+              <input type="checkbox" id="ttsToggle" checked /> Speak (TTS)
+            </label>
+          </div>
+        </div>
+        <button class="mic-big" id="appMicBtn" onclick="toggleMic()"><i class="fas fa-microphone"></i></button>
+        <div id="voiceStatusTxt" style="font-size:13px;color:var(--muted);margin-bottom:10px;">Tap microphone to speak or type below</div>
+        <form id="voiceTextForm" class="row" style="margin-bottom:12px;">
+          <input id="voiceTextInput" type="text" placeholder="e.g. Schedule irrigation at 06:30 AM for 120 seconds / Turn pump ON / Switch crop to Cotton" style="flex:1;min-width:200px;" />
+          <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane"></i> Send</button>
+        </form>
+        <div class="chip-row" style="justify-content:center;margin-bottom:12px;">
+          <button type="button" class="chip" onclick="sendVoiceText('Schedule morning irrigation at 06:30 AM for 120 seconds')">⏰ Set 06:30 Schedule</button>
+          <button type="button" class="chip" onclick="sendVoiceText('Pause irrigation schedule')">⏸️ Pause Schedule</button>
+          <button type="button" class="chip" onclick="sendVoiceText('Turn pump ON')">💧 Pump ON</button>
+          <button type="button" class="chip" onclick="sendVoiceText('Turn pump OFF')">🛑 Pump OFF</button>
+          <button type="button" class="chip" onclick="sendVoiceText('Switch crop to Wheat')">🌾 Crop Wheat</button>
+          <button type="button" class="chip" onclick="sendVoiceText('What is my soil NPK and fertilizer recommendation?')">🧪 NPK &amp; ML</button>
+        </div>
+        <div id="voiceAnswerCard" style="text-align:left;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:13.5px;min-height:64px;">Ask anything or issue a Wi-Fi/schedule command...</div>
+        <div id="voiceActionsRow" class="chip-row" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h2><i class="fas fa-note-sticky" style="color:var(--info)"></i> Agent Farm Memory</h2></div>
+        <div id="memoryList" style="font-size:13px;color:var(--muted);">Say "Remember that I sowed Wheat today" to save notes.</div>
+      </div>
+    </section>
+
+    <!-- 5. SETTINGS & HARDWARE (3-KEY GEMINI QUEUE) -->
+    <section class="view" id="view-settings">
+      <div class="card">
+        <div class="card-h">
+          <h2><i class="fas fa-key" style="color:var(--accent)"></i> Gemini 3-Key 429 Failover Queue</h2>
+          <span class="status-pill" id="geminiPoolBadge">Loading...</span>
+        </div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">
+          Shared automatically across Voice AI, Text Agent, Explainable Recommendations, and Crop Vision. If any key hits <code>429</code> rate limits, requests rotate immediately to the next slot. Keys stay server-side in <code>backend/.env</code>.
+        </p>
+        <div id="geminiSlotsList" class="grid-3" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-bottom:14px;"></div>
+        <form id="geminiKeysForm" class="grid-2">
+          <input id="gk1" type="password" placeholder="Update GEMINI_API_KEY (Key 1, leave blank to keep)" />
+          <input id="gk2" type="password" placeholder="Update GEMINI_API_KEY_1 (Key 2, leave blank to keep)" />
+          <input id="gk3" type="password" placeholder="Update GEMINI_API_KEY_2 (Key 3, leave blank to keep)" />
+          <div class="row">
+            <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Keys</button>
+            <button type="button" class="btn btn-soft" onclick="testGeminiQueue()"><i class="fas fa-bolt"></i> Test 3-Key Queue</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-h"><h2><i class="fas fa-microchip" style="color:var(--info)"></i> Hardware Pinout &amp; Theme Palette</h2></div>
+        <img src="assets/esp32-relay-guide.svg" alt="ESP32 Pinout Diagram" class="hero-img" style="margin-bottom:12px;" />
+        <div class="row">
+          <button class="btn btn-soft" onclick="setPalette('')">🌿 Garden (Default)</button>
+          <button class="btn btn-soft" onclick="setPalette('terracotta')">🏜️ Terracotta</button>
+          <button class="btn btn-soft" onclick="setPalette('nordic')">❄️ Nordic</button>
+          <a href="esp32-monitor.html" class="btn btn-soft" style="text-decoration:none;"><i class="fas fa-usb"></i> USB Serial Bridge</a>
+        </div>
+      </div>
+
+      <div class="card" id="allPortalsCard">
+        <div class="card-h">
+          <h2><i class="fas fa-compass" style="color:var(--accent)"></i> Switch Module &amp; Classic Pages</h2>
+          <span style="font-size:12px;color:var(--muted);">17 Connected Modules</span>
+        </div>
+        <div class="grid-4">
+          <a href="dashboard.html" class="metric" style="text-decoration:none;color:inherit;"><div class="lbl">Core</div><div class="val" style="font-size:16px;">📊 Classic Dashboard</div><div class="sub">Full analytics UI</div></a>
+          <a href="index.html" class="metric" style="text-decoration:none;color:inherit;"><div class="lbl">Core</div><div class="val" style="font-size:16px;">🏠 Landing Home</div><div class="sub">Platform overview</div></a>
+          <a href="smart-watering.html" class="metric" style="text-decoration:none;color:inherit;"><div class="lbl">Operations</div><div class="val" style="font-size:16px;">💧 Smart Watering</div><div class="sub">Pump &amp; schedules</div></a>
+          <a href="smart-fertilizer.html" class="metric" style="text-decoration:none;color:inherit;"><div class="lbl">Operations</div><div class="val" style="font-size:16px;">🧪 Smart Fertilizer</div><div class="sub">ICAR NPK &amp; ML</div></a>
+          <a href="crop-health.html" class="metric" style="text-decoration:none;color:inherit;"><div class="lbl">Vision &amp; GIS</div><div class="val" style="font-size:16px;">🌿 Crop Health</div><div class="sub">NDVI Leaflet + Vision</div></a>
+          <a href="ai-yield-prediction.html" class="metric" style="text-decoration:none;color:inherit;"><div class="lbl">Analytics</div><div class="val" style="font-size:16px;">📈 Yield Prediction</div><div class="sub">ML harvest forecast</div></a>
+          <a href="watershed-wells.html" class="metric" style="text-decoration:none;color:inherit;"><div class="lbl">Analytics</div><div class="val" style="font-size:16px;">🗺️ Watershed &amp; Wells</div><div class="sub">Aquifer &amp; well map</div></a>
+          <a href="field-compare.html" class="metric" style="text-decoration:none;color:inherit;"><div class="lbl">Analytics</div><div class="val" style="font-size:16px;">⚖️ Compare Fields</div><div class="sub">Side-by-side metrics</div></a>
+          <a href="task-calendar.html" class="metric" style="text-decoration:none;color:inherit;"><div class="lbl">Analytics</div><div class="val" style="font-size:16px;">📅 Task Calendar</div><div class="sub">Farm task planner</div></a>
+          <a href="esp32-monitor.html" class="metric" style="text-decoration:none;color:inherit;"><div class="lbl">Hardware</div><div class="val" style="font-size:16px;">🔌 ESP32 Monitor</div><div class="sub">USB Serial + Wi-Fi</div></a>
+          <a href="voice-assistant.html" class="metric" style="text-decoration:none;color:inherit;"><div class="lbl">AI Agent</div><div class="val" style="font-size:16px;">🎤 Voice Assistant</div><div class="sub">Standalone console</div></a>
+          <a href="fields-devices.html" class="metric" style="text-decoration:none;color:inherit;"><div class="lbl">Hardware</div><div class="val" style="font-size:16px;">📡 Fields &amp; Devices</div><div class="sub">ESP32 nodes &amp; plots</div></a>
+          <a href="login.html" class="metric" style="text-decoration:none;color:inherit;"><div class="lbl">Account</div><div class="val" style="font-size:16px;">🔑 Login</div><div class="sub">Sign in to farm</div></a>
+          <a href="signup.html" class="metric" style="text-decoration:none;color:inherit;"><div class="lbl">Account</div><div class="val" style="font-size:16px;">📝 Sign Up</div><div class="sub">Create farmer account</div></a>
+          <a href="privacy-policy.html" class="metric" style="text-decoration:none;color:inherit;"><div class="lbl">Legal</div><div class="val" style="font-size:16px;">🛡️ Privacy Policy</div><div class="sub">Data protection</div></a>
+          <a href="terms-of-service.html" class="metric" style="text-decoration:none;color:inherit;"><div class="lbl">Legal</div><div class="val" style="font-size:16px;">📄 Terms of Service</div><div class="sub">Platform terms</div></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" id="mobileNav">
+    <button class="bnav-btn active" onclick="switchTab('monitor')"><i class="fas fa-gauge-high"></i><span>Monitor</span></button>
+    <button class="bnav-btn" onclick="switchTab('schedule')"><i class="fas fa-calendar-check"></i><span>Schedule</span></button>
+    <button class="bnav-btn" onclick="switchTab('vision')"><i class="fas fa-leaf"></i><span>Vision</span></button>
+    <button class="bnav-btn" onclick="switchTab('voice')"><i class="fas fa-microphone"></i><span>Voice AI</span></button>
+    <button class="bnav-btn" onclick="switchTab('settings')"><i class="fas fa-sliders"></i><span>Settings</span></button>
+  </nav>
+
+  <script>
+    const FIELD_ID = Number(localStorage.getItem('current_field_id') || 1);
+    const CROPS = [
+      ['Tomato','🍅'],['Wheat','🌾'],['Rice','🍚'],['Cotton','🌿'],
+      ['Sugarcane','🎋'],['Maize','🌽'],['Potato','🥔'],['Chilli','🌶️'],
+      ['Onion','🧅'],['Chickpea','🫘'],['Mustard','🌼'],['Groundnut','🥜'],
+      ['Soybean','🌱'],['Banana','🍌'],['Mango','🥭'],['Grapes','🍇']
+    ];
+    let activeCrop = localStorage.getItem('selected_crop') || 'Wheat';
+    let lastRecDuration = 120;
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.style.display = 'none', 3200);
+    }
+
+    function authHdrs(extra = {}) {
+      const tok = localStorage.getItem('krishi_token');
+      return tok ? { ...extra, 'Authorization': `Bearer ${tok}` } : extra;
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(`view-${name}`)?.classList.add('active');
+      const idx = ['monitor', 'schedule', 'vision', 'voice', 'settings'].indexOf(name);
+      document.querySelectorAll('#desktopNav .nav-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+      document.querySelectorAll('#mobileNav .bnav-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+      if (name === 'schedule') loadSchedules();
+      if (name === 'vision') { loadIntelligence(); loadVisionHistory(); }
+      if (name === 'voice') loadMemories();
+      if (name === 'settings') loadGeminiQueue();
+    }
+
+    function setPalette(p) {
+      if (p) document.documentElement.setAttribute('data-palette', p);
+      else document.documentElement.removeAttribute('data-palette');
+      localStorage.setItem('krishinayan_palette', p);
+    }
+
+    function renderCropTiles() {
+      const grid = document.getElementById('cropTilesGrid');
+      grid.innerHTML = CROPS.map(([name, icon]) => `
+        <button type="button" class="crop-tile ${activeCrop.toLowerCase() === name.toLowerCase() ? 'active' : ''}" onclick="selectCrop('${name}')">
+          <div style="font-size:22px;">${icon}</div>
+          <div>${name}</div>
+        </button>
+      `).join('');
+      document.getElementById('activeCropTag').textContent = `Crop: ${activeCrop} · Field #${FIELD_ID}`;
+    }
+
+    async function selectCrop(name) {
+      activeCrop = name;
+      localStorage.setItem('selected_crop', name);
+      renderCropTiles();
+      const res = await fetch(`${API_BASE}/api/esp/control`, {
+        method: 'POST',
+        headers: authHdrs({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ field_id: FIELD_ID, crop_type: name })
+      });
+      if (res.ok) toast(`Switched crop to ${name} and queued ESP32 schema sync`);
+    }
+
+    async function refreshMonitor() {
+      try {
+        const [stRes, rRes, irrRes] = await Promise.all([
+          fetch(`${API_BASE}/api/esp/status`),
+          fetch(`${API_BASE}/api/fields/${FIELD_ID}/readings/latest`, { headers: authHdrs() }),
+          fetch(`${API_BASE}/api/fields/${FIELD_ID}/irrigation-decision`)
+        ]);
+        if (stRes.ok) {
+          const st = await stRes.json();
+          const b = document.getElementById('espStatusBadge');
+          b.textContent = st.online ? 'ESP32 Online' : 'ESP32 Offline';
+          b.className = 'status-pill' + (st.online ? ' online' : '');
+        }
+        if (rRes.ok) {
+          const r = await rRes.json();
+          document.getElementById('mMoisture').textContent = r.moisture != null ? `${Number(r.moisture).toFixed(1)}%` : '--%';
+          const t = r.temperature != null ? `${Number(r.temperature).toFixed(1)}°C` : '--';
+          const h = r.humidity != null ? `${Number(r.humidity).toFixed(0)}%` : '--';
+          document.getElementById('mTempRh').textContent = `${t} / ${h}`;
+          if (r.temperature != null && r.humidity != null) {
+            const svp = 0.61078 * Math.exp((17.27 * r.temperature) / (r.temperature + 237.3));
+            const vpd = Math.max(0, svp * (1 - r.humidity / 100));
+            document.getElementById('mVpd').textContent = `VPD: ${vpd.toFixed(2)} kPa`;
+          }
+          const phTxt = r.ph != null ? Number(r.ph).toFixed(2) : '--';
+          const ecTxt = r.ec_dsm != null ? Number(r.ec_dsm).toFixed(2) : '--';
+          document.getElementById('mPhEc').textContent = `${phTxt} / ${ecTxt}`;
+          document.getElementById('mSalinity').textContent = r.ec_dsm != null ? (r.ec_dsm > 2.5 ? 'High EC Salinity' : 'Safe EC') : 'No EC yet';
+          if (r.nitrogen != null) {
+            document.getElementById('mNpk').textContent = `${r.nitrogen}/${r.phosphorus}/${r.potassium}`;
+            document.getElementById('mNpkKgHa').textContent = `kg/ha: ${Math.round(r.nitrogen*2.24)}/${Math.round(r.phosphorus*2.24)}/${Math.round(r.potassium*2.24)}`;
+          }
+          document.getElementById('mTurb').textContent = r.turbidity_ntu != null ? `${Number(r.turbidity_ntu).toFixed(0)}` : '--';
+          document.getElementById('mFlow').textContent = r.flow_rate_lpm != null ? `${Number(r.flow_rate_lpm).toFixed(2)} L/m` : '--';
+          document.getElementById('mVol').textContent = `Session: ${Number(r.session_volume_L || 0).toFixed(2)} L`;
+          document.getElementById('mLastTs').textContent = r.timestamp ? new Date(r.timestamp + 'Z').toLocaleTimeString() : '--';
+        }
+        if (irrRes.ok) {
+          const d = await irrRes.json();
+          lastRecDuration = d.recommended_duration_sec || 120;
+          document.getElementById('wiDecisionCode').textContent = `${d.decision_code} (${lastRecDuration}s)`;
+          document.getElementById('wiDecisionReason').textContent = d.reason;
+        }
+      } catch (e) {}
+    }
+
+    async function sendPumpControl(on) {
+      const res = await fetch(`${API_BASE}/api/esp/control`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ field_id: FIELD_ID, pump: on })
+      });
+      if (res.ok) {
+        document.getElementById('mPump').textContent = on ? 'ON (Queued)' : 'OFF (Queued)';
+        toast(`Pump ${on ? 'ON' : 'OFF'} queued for ESP32 GPIO 23 over Wi-Fi`);
+      }
+    }
+
+    async function confirmIrrigation(confirm) {
+      const res = await fetch(`${API_BASE}/api/fields/${FIELD_ID}/irrigation-confirm`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirm, duration_sec: lastRecDuration })
+      });
+      if (res.ok) {
+        const d = await res.json();
+        toast(d.confirmed ? `Confirmed ${d.duration_sec}s drip queued on GPIO 23` : 'Irrigation deferred');
+        refreshMonitor();
+      }
+    }
+
+    async function loadSchedules() {
+      const res = await fetch(`${API_BASE}/api/fields/${FIELD_ID}/schedules`);
+      if (!res.ok) return;
+      const list = await res.json();
+      const el = document.getElementById('schedulesList');
+      if (!list.length) {
+        el.innerHTML = '<div style="color:var(--muted);">No schedules yet. Create one above or tell Voice AI: "Schedule morning irrigation at 06:30 AM for 120 seconds".</div>';
+        return;
+      }
+      el.innerHTML = list.map(s => `
+        <div class="row" style="justify-content:space-between;background:var(--bg);padding:10px 12px;border-radius:10px;border:1px solid var(--border);">
+          <div>
+            <b>${s.name}</b> · <span style="font-family:monospace;">${s.time_hhmm}</span> · ${s.duration_sec}s
+            <span class="status-pill ${s.enabled ? 'online' : ''}" style="margin-left:6px;">${s.enabled ? 'ACTIVE' : 'PAUSED'}</span>
+            <span style="font-size:11px;color:var(--muted);margin-left:4px;">(${s.created_by})</span>
+          </div>
+          <div class="row" style="gap:6px;">
+            <button class="btn btn-soft" style="padding:6px 10px;min-height:34px;font-size:12px;" onclick="toggleSched(${s.id}, ${!s.enabled})">${s.enabled ? 'Pause' : 'Resume'}</button>
+            <button class="btn btn-danger" style="padding:6px 10px;min-height:34px;font-size:12px;" onclick="deleteSched(${s.id})">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('schedForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const res = await fetch(`${API_BASE}/api/fields/${FIELD_ID}/schedules`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: document.getElementById('schedName').value,
+          time_hhmm: document.getElementById('schedTime').value,
+          duration_sec: Number(document.getElementById('schedDur').value || 120),
+          enabled: true,
+          weather_guard: true
+        })
+      });
+      if (res.ok) { toast('Schedule saved'); loadSchedules(); }
+    });
+
+    async function toggleSched(id, enabled) {
+      await fetch(`${API_BASE}/api/fields/${FIELD_ID}/schedules/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled })
+      });
+      loadSchedules();
+    }
+
+    async function deleteSched(id) {
+      await fetch(`${API_BASE}/api/fields/${FIELD_ID}/schedules/${id}`, { method: 'DELETE' });
+      loadSchedules();
+    }
+
+    async function runCropVision() {
+      const inp = document.getElementById('visionFileInput');
+      const file = inp.files?.[0];
+      if (!file) { toast('Please pick or capture a leaf image'); return; }
+      const box = document.getElementById('visionResult');
+      box.textContent = 'Analyzing leaf image with 3-key Gemini Vision queue...';
+      const fd = new FormData();
+      fd.append('image', file);
+      const res = await fetch(`${API_BASE}/api/fields/${FIELD_ID}/disease-detect`, { method: 'POST', headers: authHdrs(), body: fd });
+      const d = await res.json();
+      box.innerHTML = `<div><b>${d.disease}</b> · Severity: <b>${d.severity}</b> (${Math.round((d.confidence||0)*100)}%) · <i>${d.source}</i></div>
+        <div style="margin-top:4px;"><b>Symptoms:</b> ${d.symptoms}</div>
+        <div style="margin-top:4px;color:var(--accent);"><b>Treatment:</b> ${d.treatment}</div>`;
+      loadVisionHistory();
+    }
+
+    async function loadVisionHistory() {
+      const res = await fetch(`${API_BASE}/api/fields/${FIELD_ID}/disease-history`);
+      if (!res.ok) return;
+      const rows = await res.json();
+      const el = document.getElementById('visionHistoryList');
+      el.innerHTML = rows.length ? rows.map(r => `
+        <div style="padding:8px 10px;background:var(--bg);border-radius:8px;border:1px solid var(--border);">
+          <b>${r.disease}</b> (${r.severity}) · ${r.crop_name}<div style="font-size:11.5px;color:var(--muted);">${r.treatment || ''}</div>
+        </div>`).join('') : 'No persisted scans yet.';
+    }
+
+    async function loadIntelligence() {
+      try {
+        const [brf, fert, crop] = await Promise.all([
+          fetch(`${API_BASE}/api/fields/${FIELD_ID}/krishinayan-brief`).then(r => r.ok ? r.json() : null),
+          fetch(`${API_BASE}/api/model/fertilizer-recommend/${FIELD_ID}?crop=${encodeURIComponent(activeCrop)}`).then(r => r.ok ? r.json() : null),
+          fetch(`${API_BASE}/api/model/crop-recommend/${FIELD_ID}`).then(r => r.ok ? r.json() : null)
+        ]);
+        if (brf) {
+          document.getElementById('appFusionList').innerHTML = (brf.fusion?.zones || []).map(z =>
+            `<div style="border-left:4px solid ${z.color};padding:8px;background:var(--bg);border-radius:8px;"><b>${z.zone}: ${z.status_label}</b><div>${z.assessment}</div></div>`
+          ).join('');
+          const rec = brf.recommendation || {};
+          document.getElementById('appExplainable').innerHTML = `<b>${rec.headline || ''}</b> (${rec.confidence || ''} confidence)<br>${rec.recommendation || ''}<br><span style="color:var(--muted);">🇮🇳 ${rec.explanation_hi || ''}</span>`;
+          const an = brf.anomalies || {};
+          document.getElementById('appAnomalies').innerHTML = an.anomalies?.length
+            ? an.anomalies.map(a => `<div>⚠️ <b>${a.title}</b> (${a.zone}): ${a.evidence}</div>`).join('')
+            : `✅ Stable — no anomalies across ${an.summary_stats?.sensor_observations || 0} IoT & ${an.summary_stats?.satellite_observations || 0} satellite points.`;
+          document.getElementById('mHealth').textContent = rec.confidence || 'Ready';
+        }
+        if (fert || crop) {
+          const top3 = (crop?.top_crops || []).map(c => `${c.crop} (${Math.round(c.confidence*100)}%)`).join(', ');
+          document.getElementById('appMlRecs').innerHTML = `
+            <div><b>ML Fertilizer:</b> ${fert?.recommended_fertilizer || '--'} · Urea ${fert?.dosage_kg_ha?.urea ?? 0} / DAP ${fert?.dosage_kg_ha?.dap ?? 0} / MOP ${fert?.dosage_kg_ha?.mop ?? 0} kg/ha</div>
+            <div style="margin-top:4px;"><b>Top-3 Crops:</b> ${top3 || '--'}</div>`;
+        }
+      } catch (e) {}
+    }
+
+    // Voice STT + TTS
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let rec = SpeechRec ? new SpeechRec() : null;
+    let listening = false;
+    if (rec) {
+      rec.continuous = false;
+      rec.interimResults = false;
+      rec.onresult = (ev) => {
+        const txt = ev.results[0][0].transcript;
+        document.getElementById('voiceTextInput').value = txt;
+        sendVoiceText(txt);
+      };
+      rec.onend = () => { listening = false; document.getElementById('appMicBtn').classList.remove('listening'); };
+    }
+    function toggleMic() {
+      if (!rec) { toast('Speech recognition requires Chrome/Edge; use text box below'); return; }
+      if (listening) { rec.stop(); return; }
+      rec.lang = document.getElementById('voiceLang').value;
+      listening = true;
+      document.getElementById('appMicBtn').classList.add('listening');
+      document.getElementById('voiceStatusTxt').textContent = 'Listening... Speak now';
+      rec.start();
+    }
+
+    document.getElementById('voiceTextForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = document.getElementById('voiceTextInput').value.trim();
+      if (q) sendVoiceText(q);
+    });
+
+    async function sendVoiceText(text) {
+      document.getElementById('voiceStatusTxt').textContent = 'Running agent tools...';
+      const res = await fetch(`${API_BASE}/api/voice/chat`, {
+        method: 'POST',
+        headers: authHdrs({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ text, field_id: FIELD_ID, language: document.getElementById('voiceLang').value })
+      });
+      const data = await res.json();
+      document.getElementById('voiceAnswerCard').innerHTML = `<div><b>Krishinayan (${data.api_key_used || 'agent'}):</b> ${data.answer}</div>`;
+      document.getElementById('voiceActionsRow').innerHTML = (data.actions_taken || []).map(a => `<span class="chip">✅ ${a.detail}</span>`).join('');
+      document.getElementById('voiceStatusTxt').textContent = 'Ready';
+      if (document.getElementById('ttsToggle').checked && window.speechSynthesis) {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(data.answer);
+        u.lang = document.getElementById('voiceLang').value;
+        speechSynthesis.speak(u);
+      }
+      if ((data.actions_taken || []).length) { refreshMonitor(); loadSchedules(); loadMemories(); }
+    }
+
+    async function loadMemories() {
+      const res = await fetch(`${API_BASE}/api/voice/memories/${FIELD_ID}`);
+      if (!res.ok) return;
+      const list = await res.json();
+      document.getElementById('memoryList').innerHTML = list.length
+        ? list.map(m => `<div style="padding:6px 0;border-bottom:1px solid var(--border);">📌 ${m.fact_text}</div>`).join('')
+        : 'No saved notes yet.';
+    }
+
+    async function loadGeminiQueue() {
+      const res = await fetch(`${API_BASE}/api/settings/gemini-queue`);
+      if (!res.ok) return;
+      const d = await res.json();
+      document.getElementById('geminiPoolBadge').textContent = `${d.configured_keys}/${d.max_queue_size} Keys Ready`;
+      document.getElementById('geminiPoolBadge').className = 'status-pill' + (d.configured_keys > 0 ? ' online' : '');
+      document.getElementById('geminiSlotsList').innerHTML = (d.slots || []).map(s => `
+        <div class="metric">
+          <div class="lbl">${s.slot.toUpperCase()} (${s.env_var})</div>
+          <div class="val" style="font-size:15px;">${s.configured ? s.masked : 'Not Set'}</div>
+          <div class="sub">Status: <b>${s.status}</b> ${s.cooldown_remaining_sec ? `(${s.cooldown_remaining_sec}s)` : ''}</div>
+        </div>`).join('');
+    }
+
+    document.getElementById('geminiKeysForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = {};
+      if (document.getElementById('gk1').value.trim()) body.gemini_api_key = document.getElementById('gk1').value.trim();
+      if (document.getElementById('gk2').value.trim()) body.gemini_api_key_1 = document.getElementById('gk2').value.trim();
+      if (document.getElementById('gk3').value.trim()) body.gemini_api_key_2 = document.getElementById('gk3').value.trim();
+      const res = await fetch(`${API_BASE}/api/settings/gemini-queue`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      });
+      if (res.ok) {
+        ['gk1','gk2','gk3'].forEach(id => document.getElementById(id).value = '');
+        toast('Gemini 3-key queue updated securely');
+        loadGeminiQueue();
+      }
+    });
+
+    async function testGeminiQueue() {
+      toast('Testing 3-key Gemini queue...');
+      const res = await fetch(`${API_BASE}/api/settings/gemini-test`, { method: 'POST' });
+      const d = await res.json();
+      toast(d.ok ? `Queue OK via ${d.responded_by_slot}` : `Test failed: ${d.detail}`);
+      loadGeminiQueue();
+    }
+
+    function refreshAll() { refreshMonitor(); loadIntelligence(); }
+
+    setPalette(localStorage.getItem('krishinayan_palette') || '');
+    renderCropTiles();
+    refreshMonitor();
+    setInterval(refreshMonitor, 8000);
+  </script>
+</body>
+</html>

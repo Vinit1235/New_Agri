@@ -684,6 +684,7 @@
                 <li><a href="#maps-section">NDVI & NDWI</a></li>
                 <li><a href="#analysis">Analysis</a></li>
                 <li><a href="#predictions">Predictions</a></li>
+                <li><a href="app.html" class="btn-nav" style="background:#059669;color:#fff;">🌱 Farmer App</a></li>
                 <li><a href="dashboard.html" class="btn-nav">Dashboard</a></li>
                 <li>
                     <button class="theme-toggle" onclick="toggleDarkMode()" title="Toggle dark mode">
@@ -1090,6 +1091,22 @@
                         <input type="file" id="diseaseFileInput" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="analyzeDiseaseImage(this.files[0])" />
                     </div>
                     <div id="diseaseResultBox" style="font-size:13px;line-height:1.5;color:var(--text-secondary,#555);">Upload a plant image for instant AI diagnosis.</div>
+                </div>
+            </div>
+
+            <!-- KRISHINAYAN 4-ENGINE INTELLIGENCE: DATA FUSION, EXPLAINABLE AI & ANOMALIES -->
+            <div id="krishinayanIntelPanel" style="margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;">
+                <div style="background:var(--card-bg,#fff);border:1px solid var(--border-color,#e8ecf0);border-radius:18px;padding:20px;">
+                    <h3 style="margin-bottom:10px;font-size:17px;font-weight:700;"><i class="fas fa-layer-group" style="color:#16a34a;"></i> Satellite–IoT Zone Fusion</h3>
+                    <div id="fusionZonesGrid" style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--text-secondary,#475569);">Loading zone correlation...</div>
+                </div>
+                <div style="background:var(--card-bg,#fff);border:1px solid var(--border-color,#e8ecf0);border-radius:18px;padding:20px;">
+                    <h3 style="margin-bottom:10px;font-size:17px;font-weight:700;"><i class="fas fa-brain" style="color:#7c3aed;"></i> Explainable AI Evidence</h3>
+                    <div id="explainableRecBox" style="font-size:13px;line-height:1.5;color:var(--text-secondary,#475569);">Evaluating multi-sensor evidence...</div>
+                </div>
+                <div style="background:var(--card-bg,#fff);border:1px solid var(--border-color,#e8ecf0);border-radius:18px;padding:20px;">
+                    <h3 style="margin-bottom:10px;font-size:17px;font-weight:700;"><i class="fas fa-wave-square" style="color:#ea580c;"></i> Temporal Anomaly Monitor</h3>
+                    <div id="anomaliesBox" style="font-size:13px;line-height:1.5;color:var(--text-secondary,#475569);">Scanning historical trends...</div>
                 </div>
             </div>
         </div>
@@ -1858,6 +1875,7 @@
                 } else {
                     document.getElementById('aiInsight').textContent = health.reason || 'No satellite observation yet. Click "Fetch Sentinel-2" to retrieve indices.';
                 }
+                loadKrishinayanIntelligence();
             } catch (err) {
                 console.error('Fetch health error:', err);
             }
@@ -1986,6 +2004,79 @@
             document.getElementById('yieldPredictionStatus').textContent = yieldImpact > 10 ? '✅ Favorable' : yieldImpact >= 0 ? '🟡 Normal' : '🔴 At Risk';
 
             document.getElementById('aiInsight').textContent = `Satellite analysis for current field boundary shows NDVI=${ndviAvg.toFixed(2)} and NDWI=${ndwiAvg.toFixed(2)}. Projected yield trend is ${yieldImpact >= 0 ? '+' : ''}${yieldImpact}%.`;
+        }
+
+        let fusionZonesLayer = null;
+        async function loadKrishinayanIntelligence() {
+            const fid = activeFieldId || 1;
+            const token = localStorage.getItem('krishi_token');
+            const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+            try {
+                const resp = await fetch(`${API_BASE}/api/fields/${fid}/krishinayan-brief`, { headers });
+                if (!resp.ok) return;
+                const data = await resp.json();
+
+                // 1. Render Data Fusion zones on Leaflet map + zone list
+                const fusion = data.fusion || {};
+                const gridEl = document.getElementById('fusionZonesGrid');
+                if (gridEl && Array.isArray(fusion.zones)) {
+                    gridEl.innerHTML = fusion.zones.map(z => `
+                        <div style="border-left:4px solid ${z.color};background:rgba(148,163,184,0.08);padding:8px 10px;border-radius:8px;">
+                            <div style="font-weight:700;color:#0f172a;">${z.zone}: ${z.status_label}</div>
+                            <div style="font-size:12px;">NDVI: <b>${z.ndvi ?? '--'}</b> | Moisture: <b>${z.moisture_pct ?? '--'}%</b> | EC: <b>${z.ec_dsm ?? '--'}</b></div>
+                            <div style="font-size:12px;margin-top:2px;">${z.assessment}</div>
+                        </div>
+                    `).join('');
+                }
+                if (ndviMapInstance && fusion.zones_geojson) {
+                    if (fusionZonesLayer) ndviMapInstance.removeLayer(fusionZonesLayer);
+                    fusionZonesLayer = L.geoJSON(fusion.zones_geojson, {
+                        style: feat => ({
+                            color: feat.properties.color || '#16a34a',
+                            weight: 2,
+                            fillOpacity: 0.25
+                        }),
+                        onEachFeature: (feat, layer) => {
+                            const p = feat.properties;
+                            layer.bindPopup(`<b>${p.zone} (${p.status_label})</b><br>NDVI: ${p.ndvi ?? '--'} | Moisture: ${p.moisture_pct ?? '--'}%<br>${p.assessment}`);
+                        }
+                    }).addTo(ndviMapInstance);
+                }
+
+                // 2. Explainable AI Recommendations
+                const rec = data.recommendation || {};
+                const recEl = document.getElementById('explainableRecBox');
+                if (recEl) {
+                    const evHtml = (rec.evidence || []).map(e => `<li><b>${e.signal}:</b> ${e.observed} <i>(${e.status}, ${e.threshold})</i></li>`).join('');
+                    const warnHtml = (rec.missing_data_warnings || []).length
+                        ? `<div style="margin-top:6px;padding:6px 8px;background:#fef3c7;color:#92400e;border-radius:6px;font-size:12px;">⚠️ ${rec.missing_data_warnings[0]}</div>`
+                        : '';
+                    recEl.innerHTML = `
+                        <div style="font-weight:700;color:#0f172a;">${rec.headline || ''}</div>
+                        <div style="margin:4px 0;">Confidence: <b>${rec.confidence || 'Moderate'}</b> (${Math.round((rec.confidence_score || 0.5) * 100)}%)</div>
+                        <ul style="padding-left:18px;margin:6px 0;">${evHtml}</ul>
+                        <div style="font-weight:600;color:#1b5e20;">${rec.recommendation || ''}</div>
+                        <div style="font-size:12px;color:#475569;margin-top:4px;">🇮🇳 ${rec.explanation_hi || ''}</div>
+                        ${warnHtml}
+                    `;
+                }
+
+                // 3. Historical Anomalies
+                const anom = data.anomalies || {};
+                const anomEl = document.getElementById('anomaliesBox');
+                if (anomEl) {
+                    const list = anom.anomalies || [];
+                    anomEl.innerHTML = list.length
+                        ? list.map(a => `
+                            <div style="border-left:4px solid ${a.severity === 'high' ? '#dc2626' : '#f59e0b'};padding:8px 10px;background:rgba(239,68,68,0.06);border-radius:8px;margin-bottom:8px;">
+                                <div style="font-weight:700;">[${a.severity.toUpperCase()}] ${a.title}</div>
+                                <div style="font-size:12px;">${a.zone} · ${a.evidence}</div>
+                            </div>`).join('')
+                        : `<div style="color:#16a34a;font-weight:600;">✅ No temporal crop health anomalies detected (${anom.summary_stats?.sensor_observations || 0} IoT / ${anom.summary_stats?.satellite_observations || 0} satellite records checked).</div>`;
+                }
+            } catch (e) {
+                console.warn('Krishinayan intelligence load:', e);
+            }
         }
 
         // ===== 9. INITIALIZE =====

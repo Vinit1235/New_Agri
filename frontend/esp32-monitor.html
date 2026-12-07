@@ -173,8 +173,10 @@
 <nav class="nav">
   <div class="nav-logo"><i class="fa-solid fa-microchip"></i> SoilEdge Monitor</div>
   <div class="nav-links">
+    <a href="app.html" style="color:var(--green);font-weight:700;">🌱 Farmer App</a>
     <a href="dashboard.html">Dashboard</a>
     <a href="smart-watering.html">Watering</a>
+    <a href="fields-devices.html">Fields &amp; Devices</a>
     <a href="esp32-monitor.html" class="active">ESP32 Monitor</a>
   </div>
 </nav>
@@ -262,10 +264,10 @@
     </div>
     <!-- Pump Status -->
     <div class="scard pump">
-      <div class="sc-label"><i class="fa-solid fa-water-ladder"></i> Pump / Valve</div>
+      <div class="sc-label"><i class="fa-solid fa-water-ladder"></i> Pump Relay</div>
       <div class="sc-val" id="vPump" style="font-size:22px">--</div>
       <div id="bdgPump" class="badge badge-muted" style="margin-top:8px">—</div>
-      <div class="sc-sub" id="subPump">K1 GPIO23 · K2 GPIO22</div>
+      <div class="sc-sub" id="subPump">Single Relay GPIO23 · LED GPIO2</div>
     </div>
     <!-- Soil pH (NPK 7-in-1) -->
     <div class="scard ph">
@@ -286,21 +288,21 @@
       <div class="sc-label"><i class="fa-solid fa-leaf"></i> Nitrogen (N)</div>
       <div><span class="sc-val" id="vNitrogen">--</span><span class="sc-unit">mg/kg</span></div>
       <div class="bar-wrap"><div class="bar-fill" id="bNitrogen" style="width:0%;background:#10b981"></div></div>
-      <div class="sc-sub" id="subN">RS485 GPIO16/17/18</div>
+      <div class="sc-sub" id="subN">RS485 16/17 · RE18/DE19</div>
     </div>
     <!-- Phosphorus (P) -->
     <div class="scard npk">
       <div class="sc-label"><i class="fa-solid fa-seedling"></i> Phosphorus (P)</div>
       <div><span class="sc-val" id="vPhosphorus">--</span><span class="sc-unit">mg/kg</span></div>
       <div class="bar-wrap"><div class="bar-fill" id="bPhosphorus" style="width:0%;background:#f59e0b"></div></div>
-      <div class="sc-sub" id="subP">RS485 GPIO16/17/18</div>
+      <div class="sc-sub" id="subP">RS485 16/17 · RE18/DE19</div>
     </div>
     <!-- Potassium (K) -->
     <div class="scard npk">
       <div class="sc-label"><i class="fa-solid fa-shield-halved"></i> Potassium (K)</div>
       <div><span class="sc-val" id="vPotassium">--</span><span class="sc-unit">mg/kg</span></div>
       <div class="bar-wrap"><div class="bar-fill" id="bPotassium" style="width:0%;background:#a78bfa"></div></div>
-      <div class="sc-sub" id="subK">RS485 GPIO16/17/18</div>
+      <div class="sc-sub" id="subK">RS485 16/17 · RE18/DE19</div>
     </div>
   </div>
 

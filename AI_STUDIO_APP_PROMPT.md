@@ -696,3 +696,32 @@ FEATURES TO IMPLEMENT IN TABS/VIEWS:
 RESILIENCE & OFFLINE FALLBACK:
 If the FastAPI backend is not running or endpoints return an error, the application MUST automatically switch into an interactive Simulation / Fallback mode with oscillating realistic sensor readings so all tabs, gauges, charts, and voice assistant features remain 100% interactive!
 ```
+
+---
+
+## 8. Krishinayan Precision Decision-Support & AI Studio v4 Master Specification (Aligned to Verified Hardware)
+
+### Top 4 Research-Grade Intelligence Engines (Implemented in FastAPI)
+1. **Satellite–IoT Data Fusion (`GET /api/fields/{id}/fusion`):** Correlates Sentinel-2 NDVI/NDWI with ESP32 soil moisture, temperature, humidity, EC, and NPK across spatial management zones (Zone A, Zone B, Zone C) and renders zone-level stress GeoJSON on Leaflet maps (distinguishing `water_stress` vs `non_water_stress` biotic/nutrient stress).
+2. **Explainable AI Recommendations (`GET /api/fields/{id}/recommendations/explainable`):** Generates evidence-backed verdicts with exact sensor/satellite/weather thresholds, `confidence` (`High`/`Moderate`/`Low`), `missing_data_warnings`, and Hindi + English explanations (using 3-key Gemini `429` failover pool when enabled).
+3. **Weather-Aware Smart Irrigation (`GET /api/fields/{id}/irrigation-decision`, `POST /api/fields/{id}/irrigation-confirm`):** Combines soil moisture triggers, Open-Meteo 72h rainfall forecast, and FAO-56 Penman-Monteith ET0 (`DELAY_RAIN_EXPECTED` vs `IRRIGATE_HIGH_PRIORITY`), enforcing explicit farmer confirmation before queuing ESP32 `GPIO 23` pump actuation and logging `AutomationEvent`.
+4. **Historical Crop Health & Anomaly Detection (`GET /api/fields/{id}/anomalies`):** Tracks historical NDVI, NDWI, soil moisture, temperature, and EC in SQLite/PostgreSQL to flag sudden NDVI reversals, combined NDVI+moisture declines, thermal spikes, and salinity breaches.
+
+*(Scope discipline: Keep this focused on verified agricultural data — do NOT add blockchain, multi-agent swarms, custom LLM training, or drone pipelines.)*
+
+### Verified Hardware Pinout (Replaces Legacy Diagram Pins for ESP32 Node)
+- **Single 5V Relay (`GPIO 23`):** K1 Water Pump / DC Motor (active-LOW, 180s continuous watchdog + 600s lockout). *No physical relay on `GPIO 22`.*
+- **Built-in LED (`GPIO 2`):** Mirrors pump relay state (`HIGH` = ON).
+- **HW-103 Soil Moisture (`GPIO 35`, ADC1):** Direct 3.3V analog (`3300` dry → `1400` wet).
+- **DHT11 Temp & Humidity (`GPIO 4`):** Direct 3.3V digital.
+- **Turbidity Probe (`GPIO 34`, ADC1):** Direct 3.3V analog, PCB switch on `A`, no external resistor divider (`TURB_DIVIDER_RATIO = 1.0`, `2.80V` clear → `1.60V` muddy).
+- **YF-S201 Flow Sensor (`GPIO 27`):** Direct 3.3V with internal `INPUT_PULLUP` (`7.5` pulses/s per L/min).
+- **7-in-1 NPK RS485 Probe (`12V`) + MAX485 (`3.3V`):** `RO → GPIO 16 (RX2)`, `DI → GPIO 17 (TX2)`, `RE → GPIO 18`, `DE → GPIO 19` (auto-detects `4800`/`9600` bps and contiguous/scattered Modbus maps).
+
+### AI Studio PWA / React-Express Target Architecture Highlights
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, `vite-plugin-pwa`, mobile-first Light High-Clarity Palettes (`Garden #059669`, `Terracotta #C26D45`, `Nordic #0284C7`), zero horizontal overflow (`overflow-x: clip`, `min-w-0`), 5 views (`Monitor`, `Automation & Edge`, `Crop Vision`, `Voice AI — Sprout`, `Hardware Setup`).
+- **Gemini Key Isolation & Queue:** Never import `@google/genai` into browser client files; keep all Gemini calls server-side behind `/api/voice/*` & `/api/fields/*/disease-detect` using the 3-key `429` failover queue (`GEMINI_API_KEY`, `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2`), managed safely in Settings via `GET/POST /api/settings/gemini-queue` and `POST /api/settings/gemini-test`.
+- **Voice Schedule CRUD & Persistent DB History:** Support creating, updating, pausing, resuming, and deleting recurring irrigation schedules over Voice/Text (`POST /api/voice/chat` ↔ `/api/fields/{id}/schedules`), persistent Crop Vision history (`GET /api/fields/{id}/disease-history`), and server-synced Agent Memory (`/api/voice/memories/{id}`).
+- **16 Indian ICAR Crop Presets:** Tomato, Wheat, Rice/Paddy, Cotton, Sugarcane, Maize, Potato, Chilli, Onion, Chickpea/Chana, Mustard, Groundnut, Soybean, Banana, Mango, Grapes.
+- **Reference Web/PWA Farmer App:** Served directly at `/app.html` (`frontend/app.html`) with local SVG visuals (`assets/crop-hero.svg`, `assets/leaf-vision-guide.svg`, `assets/esp32-relay-guide.svg`).
+

@@ -74,6 +74,15 @@ class Field(Base):
     watershed_snapshot: Mapped[Optional["WatershedSnapshot"]] = relationship(
         "WatershedSnapshot", back_populates="field", uselist=False, cascade="all, delete-orphan"
     )
+    irrigation_schedules: Mapped[List["IrrigationSchedule"]] = relationship(
+        "IrrigationSchedule", back_populates="field", cascade="all, delete-orphan"
+    )
+    disease_diagnoses: Mapped[List["DiseaseDiagnosis"]] = relationship(
+        "DiseaseDiagnosis", back_populates="field", cascade="all, delete-orphan"
+    )
+    agent_memories: Mapped[List["AgentMemory"]] = relationship(
+        "AgentMemory", back_populates="field", cascade="all, delete-orphan"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -233,7 +242,70 @@ class WatershedSnapshot(Base):
     field: Mapped["Field"] = relationship("Field", back_populates="watershed_snapshot")
 
 
+# ---------------------------------------------------------------------------
+# Recurring Irrigation Schedules (editable via UI or Voice/Text Agent)
+# ---------------------------------------------------------------------------
+class IrrigationSchedule(Base):
+    __tablename__ = "irrigation_schedules"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    field_id: Mapped[int] = mapped_column(
+        ForeignKey("fields.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    time_hhmm: Mapped[str] = mapped_column(String(8), nullable=False, default="06:30")
+    duration_sec: Mapped[int] = mapped_column(Integer, nullable=False, default=120)
+    days_of_week: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    weather_guard: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_by: Mapped[str] = mapped_column(String(40), default="ui", nullable=False)
+    last_triggered_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+
+    field: Mapped["Field"] = relationship("Field", back_populates="irrigation_schedules")
+
+
+# ---------------------------------------------------------------------------
+# Crop Vision Leaf Disease Diagnoses (persisted history)
+# ---------------------------------------------------------------------------
+class DiseaseDiagnosis(Base):
+    __tablename__ = "disease_diagnoses"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    field_id: Mapped[int] = mapped_column(
+        ForeignKey("fields.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    crop_name: Mapped[str] = mapped_column(String(60), default="general", nullable=False)
+    disease: Mapped[str] = mapped_column(String(160), nullable=False)
+    confidence: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    severity: Mapped[str] = mapped_column(String(40), default="none", nullable=False)
+    symptoms: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    treatment: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    source: Mapped[str] = mapped_column(String(60), default="gemini-vision", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+
+    field: Mapped["Field"] = relationship("Field", back_populates="disease_diagnoses")
+
+
+# ---------------------------------------------------------------------------
+# Persistent Farmer Agent Memory (voice/text facts across sessions)
+# ---------------------------------------------------------------------------
+class AgentMemory(Base):
+    __tablename__ = "agent_memories"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    field_id: Mapped[int] = mapped_column(
+        ForeignKey("fields.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    category: Mapped[str] = mapped_column(String(40), default="observation", nullable=False)
+    fact_text: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, nullable=False)
+
+    field: Mapped["Field"] = relationship("Field", back_populates="agent_memories")
+
+
 # Composite index used heavily for "latest reading for field" queries
 Index("ix_readings_field_ts", SensorReading.field_id, SensorReading.timestamp.desc())
 Index("ix_events_field_ts", AutomationEvent.field_id, AutomationEvent.timestamp.desc())
 Index("ix_sat_field_date", SatelliteObservation.field_id, SatelliteObservation.date.desc())
+Index("ix_diag_field_ts", DiseaseDiagnosis.field_id, DiseaseDiagnosis.created_at.desc())

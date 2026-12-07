@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" role="img" aria-label="Krishinayan Smart Farm Illustration">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#dcfce7"/>
+      <stop offset="100%" stop-color="#e0f2fe"/>
+    </linearGradient>
+    <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#78350f"/>
+      <stop offset="100%" stop-color="#451a03"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="220" rx="18" fill="url(#sky)"/>
+  <circle cx="560" cy="48" r="24" fill="#fde047"/>
+  <path d="M520 58 Q540 42 560 56 Q580 42 595 62" fill="none" stroke="#0284c7" stroke-width="2" stroke-dasharray="4 4"/>
+  <!-- Satellite icon -->
+  <g transform="translate(475,24)">
+    <rect x="16" y="8" width="20" height="14" rx="3" fill="#0f172a"/>
+    <rect x="0" y="10" width="14" height="10" rx="2" fill="#0284c7"/>
+    <rect x="38" y="10" width="14" height="10" rx="2" fill="#0284c7"/>
+    <path d="M26 24 L18 42 M26 24 L34 42" stroke="#0284c7" stroke-width="1.6" stroke-dasharray="3 3"/>
+  </g>
+  <!-- Hills & Crops -->
+  <path d="M0 155 Q160 120 330 148 T640 140 L640 220 L0 220 Z" fill="#86efac"/>
+  <rect y="168" width="640" height="52" fill="url(#soil)"/>
+  <!-- Crops -->
+  <g fill="#16a34a">
+    <path d="M90 168 C90 135 65 130 68 152 C74 162 85 164 90 168 Z"/>
+    <path d="M90 168 C90 135 115 130 112 152 C106 162 95 164 90 168 Z"/>
+    <path d="M185 168 C185 128 158 125 162 150 C168 162 178 164 185 168 Z"/>
+    <path d="M185 168 C185 128 212 125 208 150 C202 162 192 164 185 168 Z"/>
+    <path d="M285 168 C285 132 258 128 262 152 C268 162 278 164 285 168 Z"/>
+    <path d="M285 168 C285 132 312 128 308 152 C302 162 292 164 285 168 Z"/>
+  </g>
+  <!-- Drip drops -->
+  <circle cx="135" cy="160" r="4" fill="#0ea5e9"/>
+  <circle cx="235" cy="160" r="4" fill="#0ea5e9"/>
+  <circle cx="335" cy="160" r="4" fill="#0ea5e9"/>
+  <!-- ESP32 Field Node -->
+  <rect x="405" y="106" width="68" height="62" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+  <text x="439" y="132" text-anchor="middle" fill="#e2e8f0" font-family="sans-serif" font-size="11" font-weight="bold">ESP32</text>
+  <text x="439" y="148" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="9">NPK + IoT</text>
+  <line x1="422" y1="168" x2="422" y2="205" stroke="#94a3b8" stroke-width="3"/>
+  <line x1="455" y1="168" x2="455" y2="205" stroke="#94a3b8" stroke-width="3"/>
+  <text x="26" y="42" fill="#065f46" font-family="sans-serif" font-size="20" font-weight="800">Krishinayan Field Command</text>
+  <text x="26" y="64" fill="#047857" font-family="sans-serif" font-size="12">Sentinel-2 Fusion · 7-in-1 NPK · Voice + Vision AI</text>
+</svg>

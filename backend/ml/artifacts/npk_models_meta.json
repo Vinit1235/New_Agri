@@ -68,29 +68,34 @@
     "pulses": "chickpea",
     "sugarcane": "rice",
     "general": "maize",
-    "paddy": "rice"
+    "paddy": "rice",
+    "chana": "chickpea",
+    "onion": "kidneybeans",
+    "mustard": "maize",
+    "groundnut": "chickpea",
+    "soybean": "chickpea"
   },
   "crop_npk_targets": {
     "rice": {
       "n_mg_kg": 80,
       "p_mg_kg": 40,
       "k_mg_kg": 40,
-      "ph_target": 5.5,
-      "moisture_target": 30.0
+      "ph_target": 6.2,
+      "moisture_target": 75.0
     },
     "maize": {
       "n_mg_kg": 80,
       "p_mg_kg": 40,
-      "k_mg_kg": 20,
-      "ph_target": 5.5,
-      "moisture_target": 50.0
+      "k_mg_kg": 30,
+      "ph_target": 6.5,
+      "moisture_target": 60.0
     },
     "chickpea": {
-      "n_mg_kg": 40,
-      "p_mg_kg": 60,
-      "k_mg_kg": 80,
-      "ph_target": 5.5,
-      "moisture_target": 60.0
+      "n_mg_kg": 25,
+      "p_mg_kg": 50,
+      "k_mg_kg": 30,
+      "ph_target": 6.5,
+      "moisture_target": 45.0
     },
     "kidneybeans": {
       "n_mg_kg": 20,
@@ -128,39 +133,39 @@
       "moisture_target": 60.0
     },
     "lentil": {
-      "n_mg_kg": 20,
-      "p_mg_kg": 60,
-      "k_mg_kg": 20,
-      "ph_target": 5.5,
-      "moisture_target": 90.0
+      "n_mg_kg": 25,
+      "p_mg_kg": 50,
+      "k_mg_kg": 25,
+      "ph_target": 6.5,
+      "moisture_target": 45.0
     },
     "pomegranate": {
-      "n_mg_kg": 20,
-      "p_mg_kg": 10,
-      "k_mg_kg": 40,
-      "ph_target": 5.5,
-      "moisture_target": 30.0
+      "n_mg_kg": 50,
+      "p_mg_kg": 30,
+      "k_mg_kg": 45,
+      "ph_target": 6.5,
+      "moisture_target": 45.0
     },
     "banana": {
       "n_mg_kg": 100,
-      "p_mg_kg": 75,
-      "k_mg_kg": 50,
+      "p_mg_kg": 55,
+      "k_mg_kg": 75,
       "ph_target": 6.5,
-      "moisture_target": 40.0
+      "moisture_target": 65.0
     },
     "mango": {
-      "n_mg_kg": 20,
-      "p_mg_kg": 20,
-      "k_mg_kg": 30,
-      "ph_target": 5.0,
-      "moisture_target": 15.0
+      "n_mg_kg": 50,
+      "p_mg_kg": 30,
+      "k_mg_kg": 45,
+      "ph_target": 6.5,
+      "moisture_target": 45.0
     },
     "grapes": {
-      "n_mg_kg": 20,
-      "p_mg_kg": 125,
-      "k_mg_kg": 200,
-      "ph_target": 4.0,
-      "moisture_target": 60.0
+      "n_mg_kg": 60,
+      "p_mg_kg": 50,
+      "k_mg_kg": 75,
+      "ph_target": 6.8,
+      "moisture_target": 55.0
     },
     "watermelon": {
       "n_mg_kg": 100,
@@ -184,32 +189,32 @@
       "moisture_target": 50.0
     },
     "orange": {
-      "n_mg_kg": 20,
-      "p_mg_kg": 10,
-      "k_mg_kg": 10,
-      "ph_target": 4.0,
-      "moisture_target": 60.0
+      "n_mg_kg": 50,
+      "p_mg_kg": 30,
+      "k_mg_kg": 40,
+      "ph_target": 6.5,
+      "moisture_target": 55.0
     },
     "papaya": {
-      "n_mg_kg": 50,
+      "n_mg_kg": 60,
       "p_mg_kg": 50,
-      "k_mg_kg": 50,
-      "ph_target": 6.0,
-      "moisture_target": 20.0
+      "k_mg_kg": 55,
+      "ph_target": 6.5,
+      "moisture_target": 55.0
     },
     "coconut": {
-      "n_mg_kg": 20,
-      "p_mg_kg": 10,
-      "k_mg_kg": 30,
-      "ph_target": 5.0,
-      "moisture_target": 45.0
+      "n_mg_kg": 50,
+      "p_mg_kg": 30,
+      "k_mg_kg": 60,
+      "ph_target": 6.2,
+      "moisture_target": 55.0
     },
     "cotton": {
-      "n_mg_kg": 120,
+      "n_mg_kg": 90,
       "p_mg_kg": 40,
-      "k_mg_kg": 20,
-      "ph_target": 5.5,
-      "moisture_target": 70.0
+      "k_mg_kg": 35,
+      "ph_target": 6.8,
+      "moisture_target": 45.0
     },
     "jute": {
       "n_mg_kg": 80,
@@ -251,7 +256,35 @@
       "p_mg_kg": 50,
       "k_mg_kg": 50,
       "ph_target": 6.5,
+      "moisture_target": 55.0
+    },
+    "onion": {
+      "n_mg_kg": 80,
+      "p_mg_kg": 45,
+      "k_mg_kg": 50,
+      "ph_target": 6.5,
+      "moisture_target": 55.0
+    },
+    "mustard": {
+      "n_mg_kg": 70,
+      "p_mg_kg": 40,
+      "k_mg_kg": 30,
+      "ph_target": 6.8,
+      "moisture_target": 45.0
+    },
+    "groundnut": {
+      "n_mg_kg": 25,
+      "p_mg_kg": 45,
+      "k_mg_kg": 40,
+      "ph_target": 6.5,
       "moisture_target": 50.0
+    },
+    "soybean": {
+      "n_mg_kg": 30,
+      "p_mg_kg": 50,
+      "k_mg_kg": 35,
+      "ph_target": 6.5,
+      "moisture_target": 55.0
     },
     "sugarcane": {
       "n_mg_kg": 140,

@@ -37,8 +37,8 @@ const char* DEVICE_ID     = "esp32-field-01";            // <-- CHANGE THIS (any
 #define RS485_TX_PIN       17   // MAX485 DI (TX2)
 #define RS485_RE_PIN       18   // MAX485 RE
 #define RS485_DE_PIN       19   // MAX485 DE
-#define PUMP_RELAY_PIN     23   // Relay IN1: K1 Water pump (active-LOW)
-#define FERT_RELAY_PIN     22   // Relay IN2: K2 Fertilizer valve (active-LOW)
+#define PUMP_RELAY_PIN     23   // Single Relay IN: K1 Water pump (active-LOW, GPIO 23 ONLY)
+#define FERT_RELAY_PIN     -1   // Disabled (-1 = single relay mode; advisory flag only)
 #define RELAY_ACTIVE_LOW   true
 
 #define MODBUS_SLAVE_ID    0x01
@@ -267,6 +267,7 @@ const char* action_name(int code) {
 }
 
 void writeRelay(int pin, bool on) {
+  if (pin < 0) return;
   digitalWrite(pin, RELAY_ACTIVE_LOW ? (on ? LOW : HIGH) : (on ? HIGH : LOW));
 }
 
@@ -339,7 +340,7 @@ void setup() {
   delay(500);
 
   pinMode(PUMP_RELAY_PIN, OUTPUT);
-  pinMode(FERT_RELAY_PIN, OUTPUT);
+  if (FERT_RELAY_PIN >= 0) pinMode(FERT_RELAY_PIN, OUTPUT);
   writeRelay(PUMP_RELAY_PIN, false);
   writeRelay(FERT_RELAY_PIN, false);
 
